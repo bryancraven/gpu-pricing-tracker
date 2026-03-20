@@ -1,0 +1,165 @@
+{
+  "providers": {
+    "aws": {
+      "instances": [
+        {
+          "instance_type": "p4d.24xlarge",
+          "gpu_type": "A100",
+          "gpu_count": 8,
+          "regions": {
+            "us-east-1": {
+              "on_demand": 32.77,
+              "spot": 16.00,
+              "reserved_1yr": 24.58,
+              "reserved_3yr": 18.03
+            },
+            "us-west-2": {
+              "on_demand": 32.77,
+              "spot": 15.50,
+              "reserved_1yr": 24.58,
+              "reserved_3yr": 18.03
+            }
+          }
+        },
+        {
+          "instance_type": "p5.48xlarge",
+          "gpu_type": "H100",
+          "gpu_count": 8,
+          "regions": {
+            "us-east-1": {
+              "on_demand": 98.32,
+              "spot": 49.00,
+              "reserved_1yr": 73.74,
+              "reserved_3yr": 54.08
+            }
+          }
+        }
+      ]
+    },
+    "azure": {
+      "instances": [
+        {
+          "instance_type": "NC24ads_A100_v4",
+          "gpu_type": "A100",
+          "gpu_count": 4,
+          "regions": {
+            "eastus": {
+              "pay_as_you_go": 36.96,
+              "spot": 14.78,
+              "reserved_1_year": 23.65,
+              "reserved_3_years": 15.93
+            }
+          }
+        }
+      ]
+    },
+    "gcp": {
+      "instances": [
+        {
+          "instance_type": "a2-highgpu-8g",
+          "gpu_type": "A100",
+          "gpu_count": 8,
+          "regions": {
+            "us-central1": {
+              "on_demand": 29.36,
+              "preemptible": 8.81,
+              "committed_use_1yr": 20.55,
+              "committed_use_3yr": 14.68
+            }
+          }
+        }
+      ]
+    },
+    "vultr": {
+      "instances": [
+        {
+          "instance_type": "vc-gpu-h100",
+          "gpu_type": "H100_SXM",
+          "gpu_count": 8,
+          "price_type": "per_gpu",
+          "regions": {
+            "ewr": {
+              "hourly": 2.30,
+              "monthly": 1679.00
+            }
+          }
+        }
+      ]
+    },
+    "crusoe": {
+      "instances": [
+        {
+          "instance_type": "mi300x-8x",
+          "gpu_type": "MI300X",
+          "gpu_count": 8,
+          "price_type": "per_gpu",
+          "regions": {
+            "us-east": {
+              "on_demand": 3.45,
+              "reserved_1yr": 2.59,
+              "spot": 0.95
+            }
+          }
+        }
+      ]
+    },
+    "genesis": {
+      "instances": [
+        {
+          "instance_type": "b200-cluster",
+          "gpu_type": "B200",
+          "gpu_count": 8,
+          "price_type": "total_instance",
+          "regions": {
+            "us-central": {
+              "on_demand": 2.80
+            }
+          }
+        }
+      ]
+    }
+  },
+  "special_cases": {
+    "genesis_b200": {
+      "description": "Genesis B200 at $0.35/GPU is legitimate",
+      "provider": "genesis",
+      "gpu_type": "B200",
+      "price": 2.80,
+      "gpu_count": 8,
+      "per_gpu": 0.35
+    },
+    "crusoe_mi300x_spot": {
+      "description": "Crusoe MI300X spot at $0.95/GPU",
+      "provider": "crusoe",
+      "gpu_type": "MI300X",
+      "price": 0.95,
+      "gpu_count": 8,
+      "total": 7.60
+    }
+  },
+  "validation_rules": {
+    "price_ranges": {
+      "H100": {
+        "t1": {"min": 2.0, "max": 16.0},
+        "t2": {"min": 0.5, "max": 8.0}
+      },
+      "A100": {
+        "t1": {"min": 0.75, "max": 8.0},
+        "t2": {"min": 0.5, "max": 6.0}
+      },
+      "MI300X": {
+        "t1": {"min": 2.5, "max": 12.0},
+        "t2": {"min": 1.0, "max": 10.0}
+      },
+      "B200": {
+        "t1": {"min": 0.1, "max": 20.0},
+        "t2": {"min": 0.1, "max": 12.0}
+      }
+    },
+    "pricing_model_discounts": {
+      "spot": {"min": 0.2, "max": 0.8},
+      "reserved_1yr": {"min": 0.6, "max": 0.9},
+      "reserved_3yr": {"min": 0.5, "max": 0.8}
+    }
+  }
+}

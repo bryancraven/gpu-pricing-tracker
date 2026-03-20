@@ -1,0 +1,223 @@
+{
+  "price_validation": [
+    {
+      "name": "Valid T1 on-demand price",
+      "input": {
+        "gpu_type": "H100",
+        "gpu_count": 8,
+        "price": 32.00,
+        "provider": "aws",
+        "pricing_model": "on_demand",
+        "price_type": "total_instance"
+      },
+      "expected": {
+        "is_valid": true,
+        "confidence_min": 0.8
+      }
+    },
+    {
+      "name": "Valid T2 spot price",
+      "input": {
+        "gpu_type": "H100",
+        "gpu_count": 8,
+        "price": 0.95,
+        "provider": "crusoe",
+        "pricing_model": "spot",
+        "price_type": "per_gpu"
+      },
+      "expected": {
+        "is_valid": true,
+        "confidence_min": 0.7
+      }
+    },
+    {
+      "name": "Invalid negative price",
+      "input": {
+        "gpu_type": "A100",
+        "gpu_count": 4,
+        "price": -10.00,
+        "provider": "test",
+        "pricing_model": "on_demand",
+        "price_type": "total_instance"
+      },
+      "expected": {
+        "is_valid": false,
+        "has_issues": true
+      }
+    },
+    {
+      "name": "Price too high for GPU type",
+      "input": {
+        "gpu_type": "T4",
+        "gpu_count": 1,
+        "price": 50.00,
+        "provider": "aws",
+        "pricing_model": "on_demand",
+        "price_type": "per_gpu"
+      },
+      "expected": {
+        "is_valid": false,
+        "has_issues": true
+      }
+    },
+    {
+      "name": "Genesis B200 special case",
+      "input": {
+        "gpu_type": "B200",
+        "gpu_count": 8,
+        "price": 2.80,
+        "provider": "genesis",
+        "pricing_model": "on_demand",
+        "price_type": "total_instance"
+      },
+      "expected": {
+        "is_valid": true,
+        "per_gpu_price": 0.35
+      }
+    },
+    {
+      "name": "Grace superchip high price",
+      "input": {
+        "gpu_type": "GH200",
+        "gpu_count": 1,
+        "price": 15.00,
+        "provider": "aws",
+        "pricing_model": "on_demand",
+        "price_type": "per_gpu"
+      },
+      "expected": {
+        "is_valid": true,
+        "confidence_min": 0.5
+      }
+    }
+  ],
+  "anomaly_detection": [
+    {
+      "name": "Normal price variation",
+      "historical_prices": [3.0, 3.1, 2.9, 3.0, 3.2, 2.8, 3.1],
+      "current_price": 3.15,
+      "expected": {
+        "is_anomaly": false
+      }
+    },
+    {
+      "name": "100% price increase",
+      "historical_prices": [3.0, 3.0, 3.0, 3.0, 3.0],
+      "current_price": 6.0,
+      "expected": {
+        "is_anomaly": true,
+        "percent_change_min": 90
+      }
+    },
+    {
+      "name": "New collector with limited data",
+      "historical_prices": [3.0, 3.1],
+      "current_price": 4.5,
+      "expected": {
+        "is_anomaly": false,
+        "skip_statistical": true
+      }
+    }
+  ],
+  "deduplication": [
+    {
+      "name": "Exact duplicate",
+      "existing": {
+        "provider": "aws",
+        "instance_type": "p4d.24xlarge",
+        "region": "us-east-1",
+        "price": 32.77,
+        "pricing_model": "on_demand"
+      },
+      "new": {
+        "provider": "aws",
+        "instance_type": "p4d.24xlarge",
+        "region": "us-east-1",
+        "price": 32.77,
+        "pricing_model": "on_demand"
+      },
+      "expected": {
+        "is_duplicate": true,
+        "action": "warning"
+      }
+    },
+    {
+      "name": "Different pricing model",
+      "existing": {
+        "provider": "aws",
+        "instance_type": "p4d.24xlarge",
+        "region": "us-east-1",
+        "price": 32.77,
+        "pricing_model": "on_demand"
+      },
+      "new": {
+        "provider": "aws",
+        "instance_type": "p4d.24xlarge",
+        "region": "us-east-1",
+        "price": 16.00,
+        "pricing_model": "spot"
+      },
+      "expected": {
+        "is_duplicate": false,
+        "action": "insert"
+      }
+    },
+    {
+      "name": "Near duplicate price",
+      "existing": {
+        "provider": "aws",
+        "instance_type": "p4d.24xlarge",
+        "region": "us-east-1",
+        "price": 32.77,
+        "pricing_model": "on_demand"
+      },
+      "new": {
+        "provider": "aws",
+        "instance_type": "p4d.24xlarge",
+        "region": "us-east-1",
+        "price": 32.78,
+        "pricing_model": "on_demand"
+      },
+      "expected": {
+        "is_duplicate": false,
+        "is_near_duplicate": true,
+        "action": "warning"
+      }
+    }
+  ],
+  "edge_cases": [
+    {
+      "name": "Zero GPU count",
+      "input": {
+        "price": 10.00,
+        "gpu_count": 0,
+        "price_type": "total_instance"
+      },
+      "expected": {
+        "per_gpu_price": 10.00,
+        "no_division_error": true
+      }
+    },
+    {
+      "name": "Unknown currency",
+      "input": {
+        "price": 100.00,
+        "currency": "XYZ"
+      },
+      "expected": {
+        "price_usd": 100.00,
+        "uses_default_rate": true
+      }
+    },
+    {
+      "name": "Infinity price",
+      "input": {
+        "price": "Infinity"
+      },
+      "expected": {
+        "is_valid": false,
+        "error_type": "invalid_price"
+      }
+    }
+  ]
+}

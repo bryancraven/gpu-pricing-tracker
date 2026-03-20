@@ -1,0 +1,1631 @@
+ls<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPU Pricing Intelligence Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: rgba(44, 82, 130, 0.95);
+            backdrop-filter: blur(10px);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 0.3rem;
+        }
+        
+        .header .subtitle {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+        
+        .header-right {
+            text-align: right;
+            font-size: 0.8rem;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-number {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #2c5282;
+            display: block;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+        
+        .controls {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .controls-grid {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 1rem;
+            align-items: center;
+        }
+        
+        .control-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 0.7rem 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .export-options {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background-color: #2196F3;
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .chart-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            overflow: hidden;
+        }
+        
+        .chart-tabs {
+            display: flex;
+            background: rgba(248, 249, 250, 0.8);
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .chart-tab {
+            flex: 1;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+            font-weight: 500;
+        }
+        
+        .chart-tab:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+        
+        .chart-tab.active {
+            background: rgba(255, 255, 255, 0.8);
+            border-bottom-color: #667eea;
+            color: #2c5282;
+        }
+        
+        .chart-content {
+            padding: 1.5rem;
+        }
+        
+        .chart-filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .filter-group label {
+            font-weight: 500;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .filter-group select {
+            padding: 0.6rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            background: white;
+            font-size: 0.9rem;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-bottom: 1rem;
+        }
+        
+        .alerts-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 1.5rem;
+        }
+        
+        .section-header {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #2c5282;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+        
+        .section-header:hover {
+            color: #667eea;
+        }
+        
+        .section-header .expand-icon {
+            margin-left: auto;
+            font-size: 1rem;
+            transition: transform 0.3s ease;
+        }
+        
+        .alert-item {
+            padding: 0.8rem;
+            margin: 0.6rem 0;
+            border-radius: 8px;
+            border-left: 4px solid #3182ce;
+            background: rgba(247, 250, 252, 0.8);
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+        
+        .alert-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .alert-price-change { border-left-color: #e53e3e; }
+        .alert-arbitrage { border-left-color: #38a169; }
+        .alert-new-instance { border-left-color: #d69e2e; }
+        
+        .sections-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .section-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 1.5rem;
+            transition: transform 0.3s ease;
+        }
+        
+        .section-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .instance-types-container {
+            max-height: 500px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+        
+        .gpu-group {
+            margin-bottom: 1.5rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .gpu-header {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 1rem;
+            font-weight: bold;
+            color: #2c5282;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .gpu-header:hover {
+            background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%);
+        }
+        
+        .gpu-instances {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+        
+        .gpu-instances.expanded {
+            max-height: 1000px;
+        }
+        
+        .instance-item {
+            padding: 0.8rem 1rem;
+            border-bottom: 1px solid #f1f3f4;
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+            gap: 1rem;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+        
+        .instance-item:last-child {
+            border-bottom: none;
+        }
+        
+        .instance-item:hover {
+            background: rgba(247, 250, 252, 0.5);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+        }
+        
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 2rem;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 1200px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover {
+            color: #000;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+        
+        .error {
+            background: #fed7d7;
+            color: #9b2c2c;
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+        }
+        
+        .competitive-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .competitive-card {
+            background: rgba(248, 249, 250, 0.8);
+            padding: 1.5rem;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .provider-filter {
+            margin-bottom: 1rem;
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .filter-chip {
+            padding: 0.3rem 0.7rem;
+            background: #e2e8f0;
+            border-radius: 16px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .filter-chip.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .controls-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+            
+            .sections-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div>
+                <h1>🚀 GPU Pricing Intelligence Dashboard</h1>
+                <div class="subtitle">Advanced Competitive Analysis for Data Center Accelerators</div>
+            </div>
+            <div class="header-right">
+                <div>Last updated: <span id="last-updated">-</span></div>
+                <div>System Status: <span id="system-status" style="color: #38a169;">●</span> Active</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <!-- Summary Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-number" id="total-records">-</span>
+                <div class="stat-label">Total Price Records</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="active-providers">-</span>
+                <div class="stat-label">Active Providers</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="instance-types">-</span>
+                <div class="stat-label">Instance Types</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="alerts-today">-</span>
+                <div class="stat-label">Alerts Today</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="recent-activity">-</span>
+                <div class="stat-label">Records Last Hour</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="market-coverage">-</span>
+                <div class="stat-label">Market Coverage %</div>
+            </div>
+        </div>
+        
+        <!-- Enhanced Controls -->
+        <div class="controls">
+            <div class="controls-grid">
+                <div class="control-buttons">
+                    <button class="btn" onclick="refreshData()">🔄 Refresh</button>
+                    <button class="btn" onclick="runAlerts()">⚠️ Run Alerts</button>
+                    <button class="btn" onclick="showCompetitiveIntelligence()">📊 Market Intel</button>
+                </div>
+                <div></div>
+                <div class="export-options">
+                    <label for="export-all">Export All Data:</label>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="export-all">
+                        <span class="slider"></span>
+                    </label>
+                    <button class="btn" onclick="exportData()">📥 Export</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content Grid -->
+        <div class="main-content">
+            <!-- Enhanced Chart Section with Tabs -->
+            <div class="chart-section">
+                <div class="chart-tabs">
+                    <div class="chart-tab active" data-tab="overview">📈 Overview</div>
+                    <div class="chart-tab" data-tab="timeseries">📊 Time Series</div>
+                    <div class="chart-tab" data-tab="daily-scrapes">📅 Daily Scrapes</div>
+                    <div class="chart-tab" data-tab="creative">🎨 Market Intel</div>
+                </div>
+                
+                <div class="chart-content">
+                    <!-- Overview Tab -->
+                    <div id="tab-overview" class="tab-content">
+                        <div class="chart-filters">
+                            <div class="filter-group">
+                                <label>Chart Type:</label>
+                                <select id="overview-chart-type" onchange="updateOverviewChart()">
+                                    <option value="gpu_competitive">GPU Competitive Analysis</option>
+                                    <option value="comparison">Price Comparison</option>
+                                    <option value="heatmap">Availability Heatmap</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label>Time Range:</label>
+                                <select id="overview-time-range" onchange="updateOverviewChart()">
+                                    <option value="7">Last 7 days</option>
+                                    <option value="14">Last 14 days</option>
+                                    <option value="30">Last 30 days</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="overviewChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Time Series Tab -->
+                    <div id="tab-timeseries" class="tab-content" style="display: none;">
+                        <div class="chart-filters">
+                            <div class="filter-group">
+                                <label>GPU Type:</label>
+                                <select id="timeseries-gpu-type" onchange="updateTimeSeriesChart()">
+                                    <option value="">All GPU Types</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label>Provider:</label>
+                                <select id="timeseries-provider" onchange="updateTimeSeriesChart()">
+                                    <option value="">All Providers</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label>Time Period:</label>
+                                <select id="timeseries-days" onchange="updateTimeSeriesChart()">
+                                    <option value="1">Today</option>
+                                    <option value="7" selected>Last 7 days</option>
+                                    <option value="14">Last 14 days</option>
+                                    <option value="30">Last 30 days</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="timeseriesChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Daily Scrapes Tab -->
+                    <div id="tab-daily-scrapes" class="tab-content" style="display: none;">
+                        <div class="chart-container">
+                            <canvas id="dailyScrapesChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Creative/Market Intel Tab -->
+                    <div id="tab-creative" class="tab-content" style="display: none;">
+                        <div class="chart-container">
+                            <canvas id="creativeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Enhanced Alerts -->
+            <div class="alerts-panel">
+                <h3 class="section-header" onclick="openModal('alerts')">
+                    🚨 Recent Alerts
+                    <span class="expand-icon">🔍</span>
+                </h3>
+                <div id="alerts-list">
+                    <div class="loading">Loading alerts...</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Section Cards Grid -->
+        <div class="sections-grid">
+            <!-- Provider Statistics -->
+            <div class="section-card">
+                <h3 class="section-header" onclick="openModal('providers')">
+                    ☁️ Provider Statistics
+                    <span class="expand-icon">🔍</span>
+                </h3>
+                <div id="providers-summary">
+                    <div class="loading">Loading provider data...</div>
+                </div>
+            </div>
+            
+            <!-- Enhanced Instance Types -->
+            <div class="section-card">
+                <h3 class="section-header" onclick="openModal('instance-types')">
+                    🖥️ Instance Types by GPU
+                    <span class="expand-icon">🔍</span>
+                </h3>
+                <div class="provider-filter" id="provider-filter">
+                    <!-- Provider filter chips will be inserted here -->
+                </div>
+                <div class="instance-types-container" id="instance-types-hierarchical">
+                    <div class="loading">Loading instance types...</div>
+                </div>
+            </div>
+            
+            <!-- Regional Coverage -->
+            <div class="section-card">
+                <h3 class="section-header" onclick="openModal('regions')">
+                    🌍 Regional Coverage
+                    <span class="expand-icon">🔍</span>
+                </h3>
+                <div id="regions-summary">
+                    <div class="loading">Loading regional data...</div>
+                </div>
+            </div>
+            
+            <!-- Competitive Intelligence -->
+            <div class="section-card">
+                <h3 class="section-header" onclick="showCompetitiveIntelligence()">
+                    🎯 Market Intelligence
+                    <span class="expand-icon">📊</span>
+                </h3>
+                <div id="competitive-preview">
+                    <div class="loading">Loading competitive data...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enhanced Modal -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div id="modal-header">
+                <h2 id="modal-title">Section Details</h2>
+            </div>
+            <div id="modal-body">
+                <div class="loading">Loading detailed information...</div>
+            </div>
+            <div id="modal-footer" style="margin-top: 2rem; text-align: right;">
+                <button class="btn" onclick="downloadModalData()">📥 Download Data</button>
+                <button class="btn" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let charts = {};
+        let currentModalSection = '';
+        let competitiveData = {};
+        
+        // Initialize dashboard
+        $(document).ready(function() {
+            initializeTabs();
+            refreshData();
+            
+            // Auto-refresh every 5 minutes
+            setInterval(refreshData, 5 * 60 * 1000);
+        });
+        
+        function initializeTabs() {
+            $('.chart-tab').click(function() {
+                $('.chart-tab').removeClass('active');
+                $(this).addClass('active');
+                
+                $('.tab-content').hide();
+                $('#tab-' + $(this).data('tab')).show();
+                
+                // Update the appropriate chart
+                const tab = $(this).data('tab');
+                if (tab === 'overview') {
+                    updateOverviewChart();
+                } else if (tab === 'timeseries') {
+                    updateTimeSeriesChart();
+                } else if (tab === 'daily-scrapes') {
+                    updateDailyScrapesChart();
+                } else if (tab === 'creative') {
+                    updateCreativeChart();
+                }
+            });
+        }
+        
+        function refreshData() {
+            loadSummaryStats();
+            loadProviders();
+            loadAlerts();
+            loadHierarchicalInstanceTypes();
+            loadRegions();
+            loadCompetitivePreview();
+            populateFilters();
+            
+            // Update active chart
+            const activeTab = $('.chart-tab.active').data('tab');
+            if (activeTab === 'overview') {
+                updateOverviewChart();
+            } else if (activeTab === 'timeseries') {
+                updateTimeSeriesChart();
+            } else if (activeTab === 'daily-scrapes') {
+                updateDailyScrapesChart();
+            } else if (activeTab === 'creative') {
+                updateCreativeChart();
+            }
+        }
+        
+        function loadSummaryStats() {
+            $.get('/api/summary')
+                .done(function(data) {
+                    $('#total-records').text(data.total_records.toLocaleString());
+                    $('#active-providers').text(data.active_providers);
+                    $('#instance-types').text(data.instance_types);
+                    $('#alerts-today').text(data.alerts_today);
+                    $('#recent-activity').text(data.recent_activity);
+                    $('#market-coverage').text((data.active_providers / 16 * 100).toFixed(1));
+                    $('#last-updated').text(new Date(data.last_updated).toLocaleString());
+                })
+                .fail(function() {
+                    $('.stat-number').text('Error');
+                });
+        }
+        
+        function populateFilters() {
+            // Populate GPU type filter from comprehensive database query (always fetches fresh data)
+            $.get('/api/gpu_types')
+                .done(function(data) {
+                    const gpuSelect = $('#timeseries-gpu-type');
+                    const currentValue = gpuSelect.val(); // Preserve current selection
+                    gpuSelect.find('option:not(:first)').remove();
+                    
+                    console.log(`Loaded ${data.length} GPU types from database`); // Debug log
+                    
+                    // Sort GPU types by total records (most data first) and then alphabetically
+                    data.forEach(gpu => {
+                        const displayName = `${gpu.gpu_type} (${gpu.total_records.toLocaleString()} records, ${gpu.provider_count} providers)`;
+                        gpuSelect.append(`<option value="${gpu.gpu_type}" title="Avg: $${gpu.avg_price}/hr, Range: $${gpu.min_price}-$${gpu.max_price}">${displayName}</option>`);
+                    });
+                    
+                    // Restore previous selection if it still exists
+                    if (currentValue && gpuSelect.find(`option[value="${currentValue}"]`).length > 0) {
+                        gpuSelect.val(currentValue);
+                    }
+                })
+                .fail(function(jqXHR, textStatus, errorThrown) {
+                    console.error('Failed to load GPU types from /api/gpu_types:', textStatus, errorThrown);
+                    // Fallback to the old method if new endpoint fails
+                    $.get('/api/gpu_comparison')
+                        .done(function(data) {
+                            const gpuTypes = [...new Set(data.map(item => item.gpu_type))];
+                            const gpuSelect = $('#timeseries-gpu-type');
+                            gpuSelect.find('option:not(:first)').remove();
+                            gpuTypes.forEach(gpu => {
+                                gpuSelect.append(`<option value="${gpu}">${gpu}</option>`);
+                            });
+                            console.log(`Fallback: Loaded ${gpuTypes.length} GPU types from gpu_comparison`);
+                        });
+                });
+            
+            // Populate provider filter (always fetches fresh data)
+            $.get('/api/providers')
+                .done(function(data) {
+                    const providerSelect = $('#timeseries-provider');
+                    const currentValue = providerSelect.val(); // Preserve current selection
+                    providerSelect.find('option:not(:first)').remove();
+                    
+                    console.log(`Loaded ${data.length} providers from database`); // Debug log
+                    
+                    data.forEach(provider => {
+                        providerSelect.append(`<option value="${provider.name}">${provider.name.toUpperCase()}</option>`);
+                    });
+                    
+                    // Restore previous selection if it still exists
+                    if (currentValue && providerSelect.find(`option[value="${currentValue}"]`).length > 0) {
+                        providerSelect.val(currentValue);
+                    }
+                })
+                .fail(function(jqXHR, textStatus, errorThrown) {
+                    console.error('Failed to load providers from /api/providers:', textStatus, errorThrown);
+                });
+        }
+        
+        function updateTimeSeriesChart() {
+            const gpuType = $('#timeseries-gpu-type').val();
+            const provider = $('#timeseries-provider').val();
+            const days = $('#timeseries-days').val();
+            
+            let url = `/api/time_series?days=${days}`;
+            if (gpuType) url += `&gpu_type=${gpuType}`;
+            if (provider) url += `&provider=${provider}`;
+            
+            $.get(url)
+                .done(function(data) {
+                    const ctx = document.getElementById('timeseriesChart').getContext('2d');
+                    
+                    if (charts.timeseries) {
+                        charts.timeseries.destroy();
+                    }
+                    
+                    // Process data for time series
+                    const datasets = {};
+                    const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40'];
+                    let colorIndex = 0;
+                    
+                    data.forEach(item => {
+                        const key = `${item.provider} - ${item.gpu_type || 'Unknown'}`;
+                        if (!datasets[key]) {
+                            datasets[key] = {
+                                label: key,
+                                data: [],
+                                borderColor: colors[colorIndex % colors.length],
+                                backgroundColor: colors[colorIndex % colors.length] + '20',
+                                tension: 0.1,
+                                fill: false
+                            };
+                            colorIndex++;
+                        }
+                        
+                        datasets[key].data.push({
+                            x: item.timestamp,
+                            y: item.avg_price,
+                            details: item  // Store full details for tooltip
+                        });
+                    });
+                    
+                    charts.timeseries = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            datasets: Object.values(datasets)
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            interaction: {
+                                intersect: false,
+                                mode: 'index'
+                            },
+                            scales: {
+                                x: {
+                                    type: 'time',
+                                    time: {
+                                        unit: days <= 1 ? 'hour' : 'day'
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: 'Time'
+                                    }
+                                },
+                                y: {
+                                    beginAtZero: true,
+                                    title: {
+                                        display: true,
+                                        text: 'Price ($/hour)'
+                                    }
+                                }
+                            },
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: `GPU Pricing Time Series - ${days} Day${days > 1 ? 's' : ''}`
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        afterBody: function(tooltipItems) {
+                                            const details = tooltipItems[0].raw.details;
+                                            return [
+                                                `Instance: ${details.instance_type}`,
+                                                `Region: ${details.region || 'N/A'}`,
+                                                `Model: ${details.pricing_model || 'N/A'}`,
+                                                `Data Points: ${details.data_points}`,
+                                                `Min Price: $${details.min_price}`,
+                                                `Max Price: $${details.max_price}`
+                                            ];
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                })
+                .fail(function() {
+                    showChartError('timeseriesChart', 'Failed to load time series data');
+                });
+        }
+        
+        function updateDailyScrapesChart() {
+            $.get('/api/daily_scrapes')
+                .done(function(data) {
+                    const ctx = document.getElementById('dailyScrapesChart').getContext('2d');
+                    
+                    if (charts.dailyScrapes) {
+                        charts.dailyScrapes.destroy();
+                    }
+                    
+                    const providers = data.providers;
+                    const labels = providers.map(p => p.provider.toUpperCase());
+                    const records = providers.map(p => p.records_today);
+                    const instanceTypes = providers.map(p => p.instance_types);
+                    
+                    charts.dailyScrapes = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [
+                                {
+                                    label: 'Records Today',
+                                    data: records,
+                                    backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                                    borderColor: 'rgba(102, 126, 234, 1)',
+                                    borderWidth: 2,
+                                    yAxisID: 'y'
+                                },
+                                {
+                                    label: 'Instance Types',
+                                    data: instanceTypes,
+                                    type: 'line',
+                                    borderColor: 'rgba(229, 62, 62, 1)',
+                                    backgroundColor: 'rgba(229, 62, 62, 0.2)',
+                                    borderWidth: 3,
+                                    yAxisID: 'y1'
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    type: 'linear',
+                                    display: true,
+                                    position: 'left',
+                                    title: {
+                                        display: true,
+                                        text: 'Records Today'
+                                    }
+                                },
+                                y1: {
+                                    type: 'linear',
+                                    display: true,
+                                    position: 'right',
+                                    title: {
+                                        display: true,
+                                        text: 'Instance Types'
+                                    },
+                                    grid: {
+                                        drawOnChartArea: false,
+                                    },
+                                }
+                            },
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: `Daily Scrapes by Provider - ${data.scrape_date} (${data.total_records.toLocaleString()} total records)`
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        afterBody: function(tooltipItems) {
+                                            const providerData = providers[tooltipItems[0].dataIndex];
+                                            return [
+                                                `GPU Types: ${providerData.gpu_types}`,
+                                                `Avg Price: $${providerData.avg_price}/hr`,
+                                                `Price Range: $${providerData.min_price} - $${providerData.max_price}`,
+                                                `First Scrape: ${new Date(providerData.first_scrape).toLocaleTimeString()}`,
+                                                `Last Scrape: ${new Date(providerData.last_scrape).toLocaleTimeString()}`
+                                            ];
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                })
+                .fail(function() {
+                    showChartError('dailyScrapesChart', 'Failed to load daily scrapes data');
+                });
+        }
+        
+        // Additional functions would continue here...
+        // Due to length constraints, I'll continue with the key remaining functions
+        
+        function openModal(section) {
+            currentModalSection = section;
+            $('#detailModal').show();
+            $('#modal-title').text(getSectionTitle(section));
+            $('#modal-body').html('<div class="loading">Loading detailed information...</div>');
+            
+            // Load detailed data
+            $.get(`/api/section_detail/${section}`)
+                .done(function(data) {
+                    displayModalContent(section, data);
+                })
+                .fail(function() {
+                    $('#modal-body').html('<div class="error">Failed to load detailed information</div>');
+                });
+        }
+        
+        function closeModal() {
+            $('#detailModal').hide();
+        }
+        
+        function getSectionTitle(section) {
+            const titles = {
+                'alerts': 'Detailed Alerts Analysis',
+                'providers': 'Provider Deep Dive',
+                'regions': 'Regional Coverage Analysis',
+                'instance-types': 'Instance Types Breakdown'
+            };
+            return titles[section] || 'Section Details';
+        }
+        
+        function exportData() {
+            const exportAll = $('#export-all').is(':checked');
+            const limit = exportAll ? 50000 : 5000;
+            const balanced = !exportAll;
+            
+            $.get(`/api/pricing?limit=${limit}&balanced=${balanced}`)
+                .done(function(data) {
+                    if (data.length === 0) {
+                        alert('No data to export');
+                        return;
+                    }
+                    
+                    const headers = Object.keys(data[0]);
+                    let csv = headers.join(',') + '\n';
+                    
+                    data.forEach(function(row) {
+                        csv += headers.map(header => `"${row[header] || ''}"`).join(',') + '\n';
+                    });
+                    
+                    const blob = new Blob([csv], { type: 'text/csv' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `gpu_pricing_${exportAll ? 'complete' : 'latest'}_${new Date().toISOString().split('T')[0]}.csv`;
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    
+                    alert(`Exported ${data.length.toLocaleString()} records (${exportAll ? 'Complete' : 'Latest'} dataset)`);
+                })
+                .fail(function() {
+                    alert('Failed to export data');
+                });
+        }
+        
+        function updateOverviewChart() {
+            const chartType = $('#overview-chart-type').val();
+            const timeRange = $('#overview-time-range').val();
+            
+            if (chartType === 'gpu_competitive') {
+                loadGPUCompetitiveAnalysis();
+            } else if (chartType === 'comparison') {
+                loadPriceComparison();
+            } else if (chartType === 'heatmap') {
+                loadAvailabilityHeatmap(timeRange);
+            }
+        }
+        
+        function loadGPUCompetitiveAnalysis() {
+            $.get('/api/gpu_competitive_analysis')
+                .done(function(data) {
+                    const ctx = document.getElementById('overviewChart').getContext('2d');
+                    
+                    if (charts.overview) {
+                        charts.overview.destroy();
+                    }
+                    
+                    // Create competitive analysis chart
+                    const labels = data.slice(0, 10).map(item => `${item.provider} ${item.gpu_label}`);
+                    const prices = data.slice(0, 10).map(item => item.price_per_gpu);
+                    
+                    charts.overview = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Price per GPU ($/hour)',
+                                data: prices,
+                                backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                                borderColor: 'rgba(102, 126, 234, 1)',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: 'GPU Competitive Analysis'
+                                }
+                            }
+                        }
+                    });
+                });
+        }
+        
+        function loadPriceComparison() {
+            $.get('/api/gpu_comparison')
+                .done(function(data) {
+                    const ctx = document.getElementById('overviewChart').getContext('2d');
+                    
+                    if (charts.overview) {
+                        charts.overview.destroy();
+                    }
+                    
+                    const gpuLabels = data.map(item => `${item.gpu_count}x ${item.gpu_type}`);
+                    const bestPrices = data.map(item => item.best_price);
+                    const avgPrices = data.map(item => item.market_avg);
+                    
+                    charts.overview = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: gpuLabels,
+                            datasets: [
+                                {
+                                    label: 'Best Price',
+                                    data: bestPrices,
+                                    backgroundColor: 'rgba(56, 161, 105, 0.8)',
+                                    borderColor: 'rgba(56, 161, 105, 1)',
+                                    borderWidth: 2
+                                },
+                                {
+                                    label: 'Market Average',
+                                    data: avgPrices,
+                                    backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                                    borderColor: 'rgba(102, 126, 234, 1)',
+                                    borderWidth: 2
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: 'GPU Price Comparison Across Providers'
+                                }
+                            }
+                        }
+                    });
+                });
+        }
+        
+        function loadAvailabilityHeatmap(days) {
+            $.get(`/api/availability_heatmap?days=${days}`)
+                .done(function(data) {
+                    const ctx = document.getElementById('overviewChart').getContext('2d');
+                    
+                    if (charts.overview) {
+                        charts.overview.destroy();
+                    }
+                    
+                    const providers = [...new Set(data.map(item => item.provider))];
+                    const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF'];
+                    
+                    const datasets = providers.map((provider, index) => {
+                        const providerData = data.filter(item => item.provider === provider);
+                        
+                        return {
+                            label: provider.toUpperCase(),
+                            data: providerData.map(item => ({
+                                x: item.gpu_type,
+                                y: item.avg_price,
+                                r: Math.sqrt(item.availability_count) * 3
+                            })),
+                            backgroundColor: colors[index % colors.length] + '60',
+                            borderColor: colors[index % colors.length],
+                            borderWidth: 2
+                        };
+                    });
+                    
+                    charts.overview = new Chart(ctx, {
+                        type: 'bubble',
+                        data: { datasets: datasets },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: 'Instance Availability Heatmap (bubble size = availability)'
+                                }
+                            }
+                        }
+                    });
+                });
+        }
+        
+        function updateCreativeChart() {
+            loadMarketIntelligenceChart();
+        }
+        
+        function loadMarketIntelligenceChart() {
+            $.get('/api/competitive_intelligence')
+                .done(function(data) {
+                    const ctx = document.getElementById('creativeChart').getContext('2d');
+                    
+                    if (charts.creative) {
+                        charts.creative.destroy();
+                    }
+                    
+                    // Create market share donut chart
+                    const marketShare = data.market_share.slice(0, 8);
+                    const labels = marketShare.map(item => item.gpu_type);
+                    const shares = marketShare.map(item => item.market_share);
+                    const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40', '#C9CBCF', '#4BC0C0'];
+                    
+                    charts.creative = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                data: shares,
+                                backgroundColor: colors,
+                                borderWidth: 2,
+                                borderColor: '#fff'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: 'GPU Market Share Analysis'
+                                },
+                                legend: {
+                                    position: 'right'
+                                }
+                            }
+                        }
+                    });
+                });
+        }
+        
+        function loadHierarchicalInstanceTypes() {
+            const providerFilter = $('.filter-chip.active').data('provider') || '';
+            
+            $.get(`/api/instance_types_hierarchical?provider=${providerFilter}`)
+                .done(function(data) {
+                    const container = $('#instance-types-hierarchical');
+                    container.empty();
+                    
+                    if (Object.keys(data).length === 0) {
+                        container.html('<div style="text-align: center; color: #666; padding: 1rem;">No instance type data available</div>');
+                        return;
+                    }
+                    
+                    Object.entries(data).forEach(([gpuKey, gpuGroup]) => {
+                        const gpuDiv = $(`
+                            <div class="gpu-group">
+                                <div class="gpu-header" onclick="toggleGpuGroup(this)">
+                                    <span>${gpuKey} (${gpuGroup.total_instances} instances, ${gpuGroup.total_records.toLocaleString()} records)</span>
+                                    <span class="expand-icon">▼</span>
+                                </div>
+                                <div class="gpu-instances">
+                                    ${gpuGroup.instances.map(instance => `
+                                        <div class="instance-item">
+                                            <div><strong>${instance.provider}</strong><br>${instance.instance_type}</div>
+                                            <div>${instance.total_records.toLocaleString()}</div>
+                                            <div>$${instance.avg_price}/hr</div>
+                                            <div style="color: #38a169; font-weight: 500;">$${instance.min_price}/hr</div>
+                                            <div>${instance.region_count} regions</div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `);
+                        container.append(gpuDiv);
+                    });
+                })
+                .fail(function() {
+                    $('#instance-types-hierarchical').html('<div class="error">Failed to load instance types</div>');
+                });
+        }
+        
+        function toggleGpuGroup(header) {
+            const gpuInstances = $(header).next('.gpu-instances');
+            const icon = $(header).find('.expand-icon');
+            
+            if (gpuInstances.hasClass('expanded')) {
+                gpuInstances.removeClass('expanded');
+                icon.text('▼');
+            } else {
+                gpuInstances.addClass('expanded');
+                icon.text('▲');
+            }
+        }
+        
+        function showCompetitiveIntelligence() {
+            $('#modal-title').text('🎯 Competitive Intelligence Analysis');
+            $('#detailModal').show();
+            $('#modal-body').html('<div class="loading">Loading competitive intelligence...</div>');
+            
+            $.get('/api/competitive_intelligence')
+                .done(function(data) {
+                    let html = '<div class="competitive-grid">';
+                    
+                    // Market share section
+                    html += '<div class="competitive-card">';
+                    html += '<h4>📊 GPU Market Share</h4>';
+                    data.market_share.slice(0, 5).forEach(gpu => {
+                        html += `<div style="margin: 0.5rem 0; display: flex; justify-content: space-between;">`;
+                        html += `<span><strong>${gpu.gpu_type}</strong></span>`;
+                        html += `<span>${gpu.market_share.toFixed(1)}% (${gpu.instance_count} instances)</span>`;
+                        html += `</div>`;
+                    });
+                    html += '</div>';
+                    
+                    // Price trends section  
+                    html += '<div class="competitive-card">';
+                    html += '<h4>📈 Price Trends (30 days)</h4>';
+                    Object.entries(data.price_trends).forEach(([gpu, trends]) => {
+                        const avgPrice = trends.reduce((sum, t) => sum + t.avg_price, 0) / trends.length;
+                        html += `<div style="margin: 0.5rem 0; display: flex; justify-content: space-between;">`;
+                        html += `<span><strong>${gpu}</strong></span>`;
+                        html += `<span>$${avgPrice.toFixed(2)}/hr avg</span>`;
+                        html += `</div>`;
+                    });
+                    html += '</div>';
+                    
+                    // Provider adoption
+                    html += '<div class="competitive-card">';
+                    html += '<h4>☁️ Provider Adoption Patterns</h4>';
+                    Object.entries(data.adoption_patterns).slice(0, 3).forEach(([provider, gpus]) => {
+                        html += `<div style="margin: 1rem 0;">`;
+                        html += `<div style="font-weight: bold; color: #2c5282;">${provider.toUpperCase()}</div>`;
+                        gpus.slice(0, 3).forEach(gpu => {
+                            html += `<div style="margin-left: 1rem; font-size: 0.85rem;">${gpu.gpu_type}: ${gpu.instances} instances</div>`;
+                        });
+                        html += `</div>`;
+                    });
+                    html += '</div>';
+                    
+                    html += '</div>';
+                    $('#modal-body').html(html);
+                })
+                .fail(function() {
+                    $('#modal-body').html('<div class="error">Failed to load competitive intelligence</div>');
+                });
+        }
+        
+        function runAlerts() {
+            const button = event.target;
+            button.disabled = true;
+            button.textContent = '⚠️ Running...';
+            
+            $.get('/api/run_alerts')
+                .done(function(result) {
+                    alert(`Alert analysis complete:\n` +
+                          `Total alerts: ${result.total_alerts}\n` +
+                          `Price changes: ${result.price_change_alerts}\n` +
+                          `Arbitrage opportunities: ${result.arbitrage_alerts}\n` +
+                          `New instances: ${result.new_instance_alerts}\n` +
+                          `Email sent: ${result.email_sent ? 'Yes' : 'No'}`);
+                    loadAlerts();
+                })
+                .fail(function() {
+                    alert('Failed to run alert analysis');
+                })
+                .always(function() {
+                    button.disabled = false;
+                    button.textContent = '⚠️ Run Alerts';
+                });
+        }
+        
+        function loadAlerts() {
+            $.get('/api/alerts?limit=5')
+                .done(function(alerts) {
+                    const container = $('#alerts-list');
+                    container.empty();
+                    
+                    if (alerts.length === 0) {
+                        container.html('<div style="text-align: center; color: #666; padding: 1rem;">No recent alerts</div>');
+                        return;
+                    }
+                    
+                    alerts.forEach(function(alert) {
+                        const alertClass = 'alert-' + alert.alert_type.replace('_', '-');
+                        const item = $(`
+                            <div class="alert-item ${alertClass}">
+                                <strong>${alert.message}</strong><br>
+                                <small>${new Date(alert.triggered_at).toLocaleString()}</small>
+                            </div>
+                        `);
+                        container.append(item);
+                    });
+                })
+                .fail(function() {
+                    $('#alerts-list').html('<div class="error">Failed to load alerts</div>');
+                });
+        }
+        
+        function loadProviders() {
+            $.get('/api/providers')
+                .done(function(providers) {
+                    const container = $('#providers-summary');
+                    container.empty();
+                    
+                    let html = `<div style="font-size: 0.9rem;">`;
+                    providers.slice(0, 3).forEach(provider => {
+                        html += `<div style="margin: 0.5rem 0; padding: 0.5rem; background: rgba(248, 249, 250, 0.5); border-radius: 4px;">`;
+                        html += `<strong>${provider.name.toUpperCase()}</strong>: ${provider.total_records.toLocaleString()} records`;
+                        html += `<br><small>$${provider.min_price} - $${provider.max_price}/hr</small>`;
+                        html += `</div>`;
+                    });
+                    html += `</div>`;
+                    container.html(html);
+                    
+                    // Update provider filter chips
+                    const filterContainer = $('#provider-filter');
+                    filterContainer.empty();
+                    filterContainer.append('<div class="filter-chip active" data-provider="">All Providers</div>');
+                    providers.forEach(provider => {
+                        filterContainer.append(`<div class="filter-chip" data-provider="${provider.name}" onclick="selectProvider(this)">${provider.name.toUpperCase()}</div>`);
+                    });
+                })
+                .fail(function() {
+                    $('#providers-summary').html('<div class="error">Failed to load provider data</div>');
+                });
+        }
+        
+        function selectProvider(chip) {
+            $('.filter-chip').removeClass('active');
+            $(chip).addClass('active');
+            loadHierarchicalInstanceTypes();
+        }
+        
+        function loadRegions() {
+            $.get('/api/regions')
+                .done(function(regions) {
+                    const container = $('#regions-summary');
+                    container.empty();
+                    
+                    const providerCounts = {};
+                    regions.forEach(region => {
+                        providerCounts[region.provider] = (providerCounts[region.provider] || 0) + 1;
+                    });
+                    
+                    let html = '<div style="font-size: 0.9rem;">';
+                    Object.entries(providerCounts).slice(0, 4).forEach(([provider, count]) => {
+                        html += `<div style="margin: 0.5rem 0; padding: 0.5rem; background: rgba(248, 249, 250, 0.5); border-radius: 4px;">`;
+                        html += `<strong>${provider.toUpperCase()}</strong>: ${count} regions`;
+                        html += `</div>`;
+                    });
+                    html += '</div>';
+                    container.html(html);
+                })
+                .fail(function() {
+                    $('#regions-summary').html('<div class="error">Failed to load regional data</div>');
+                });
+        }
+        
+        function loadCompetitivePreview() {
+            $.get('/api/competitive_intelligence')
+                .done(function(data) {
+                    const container = $('#competitive-preview');
+                    const topGpu = data.market_share[0];
+                    const totalProviders = Object.keys(data.adoption_patterns).length;
+                    
+                    let html = '<div style="font-size: 0.9rem;">';
+                    html += `<div style="margin: 0.5rem 0;"><strong>Market Leader:</strong> ${topGpu.gpu_type} (${topGpu.market_share.toFixed(1)}%)</div>`;
+                    html += `<div style="margin: 0.5rem 0;"><strong>Active Providers:</strong> ${totalProviders}</div>`;
+                    html += `<div style="margin: 0.5rem 0;"><strong>Avg Price:</strong> $${topGpu.avg_price}/hr</div>`;
+                    html += '</div>';
+                    container.html(html);
+                })
+                .fail(function() {
+                    $('#competitive-preview').html('<div class="error">Failed to load competitive data</div>');
+                });
+        }
+        
+        function displayModalContent(section, data) {
+            let html = '';
+            
+            if (section === 'alerts') {
+                html = '<table style="width: 100%; border-collapse: collapse;">';
+                html += '<thead><tr style="background: #f8f9fa;">';
+                html += '<th style="padding: 0.75rem; text-align: left;">Alert Type</th>';
+                html += '<th style="padding: 0.75rem; text-align: left;">Message</th>';
+                html += '<th style="padding: 0.75rem; text-align: left;">Provider</th>';
+                html += '<th style="padding: 0.75rem; text-align: left;">Triggered</th>';
+                html += '</tr></thead><tbody>';
+                
+                data.forEach(alert => {
+                    html += '<tr style="border-bottom: 1px solid #e2e8f0;">';
+                    html += `<td style="padding: 0.5rem;">${alert.alert_type}</td>`;
+                    html += `<td style="padding: 0.5rem;">${alert.alert_message}</td>`;
+                    html += `<td style="padding: 0.5rem;">${alert.provider}</td>`;
+                    html += `<td style="padding: 0.5rem;">${new Date(alert.triggered_at).toLocaleString()}</td>`;
+                    html += '</tr>';
+                });
+                html += '</tbody></table>';
+            } else if (section === 'providers') {
+                html = '<div class="competitive-grid">';
+                data.forEach(provider => {
+                    html += '<div class="competitive-card">';
+                    html += `<h4>${provider.provider.toUpperCase()}</h4>`;
+                    html += `<p><strong>Records:</strong> ${provider.total_records.toLocaleString()}</p>`;
+                    html += `<p><strong>Instance Types:</strong> ${provider.instance_types}</p>`;
+                    html += `<p><strong>GPU Types:</strong> ${provider.gpu_types}</p>`;
+                    html += `<p><strong>Regions:</strong> ${provider.regions}</p>`;
+                    html += `<p><strong>Price Range:</strong> $${provider.min_price} - $${provider.max_price}</p>`;
+                    html += `<p><strong>Last Update:</strong> ${new Date(provider.last_update).toLocaleString()}</p>`;
+                    html += '</div>';
+                });
+                html += '</div>';
+            }
+            
+            $('#modal-body').html(html);
+        }
+        
+        function downloadModalData() {
+            if (!currentModalSection) return;
+            
+            $.get(`/api/section_detail/${currentModalSection}`)
+                .done(function(data) {
+                    const headers = Object.keys(data[0] || {});
+                    let csv = headers.join(',') + '\n';
+                    
+                    data.forEach(function(row) {
+                        csv += headers.map(header => `"${row[header] || ''}"`).join(',') + '\n';
+                    });
+                    
+                    const blob = new Blob([csv], { type: 'text/csv' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${currentModalSection}_details_${new Date().toISOString().split('T')[0]}.csv`;
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                });
+        }
+        
+        function showChartError(chartId, message) {
+            $(`#${chartId}`).parent().find('canvas').hide();
+            $(`#${chartId}`).parent().append(`<div class="error">${message}</div>`);
+        }
+        
+    </script>
+</body>
+</html> 

@@ -1,0 +1,67 @@
+[
+  {
+    "provider": "genesis",
+    "instance_type": "hgx-h100",
+    "region": "us-east",
+    "pricing_model": "on_demand",
+    "price": 12.8,
+    "price_type": "total_instance",
+    "currency": "USD",
+    "unit": "hour",
+    "gpu_type": "H100",
+    "gpu_count": 8,
+    "snapshot_date": "2025-09-22T09:00:07.956734"
+  },
+  {
+    "provider": "genesis",
+    "instance_type": "hgx-h100",
+    "region": "no-oslo",
+    "pricing_model": "on_demand",
+    "price": 12.8,
+    "price_type": "total_instance",
+    "currency": "USD",
+    "unit": "hour",
+    "gpu_type": "H100",
+    "gpu_count": 8,
+    "snapshot_date": "2025-09-22T09:00:07.956779"
+  },
+  {
+    "provider": "genesis",
+    "instance_type": "hgx-h100",
+    "region": "fr-paris",
+    "pricing_model": "on_demand",
+    "price": 12.8,
+    "price_type": "total_instance",
+    "currency": "USD",
+    "unit": "hour",
+    "gpu_type": "H100",
+    "gpu_count": 8,
+    "snapshot_date": "2025-09-22T09:00:07.956786"
+  },
+  {
+    "provider": "genesis",
+    "instance_type": "hgx-h100",
+    "region": "es-madrid",
+    "pricing_model": "on_demand",
+    "price": 12.8,
+    "price_type": "total_instance",
+    "currency": "USD",
+    "unit": "hour",
+    "gpu_type": "H100",
+    "gpu_count": 8,
+    "snapshot_date": "2025-09-22T09:00:07.956792"
+  },
+  {
+    "provider": "genesis",
+    "instance_type": "hgx-h100",
+    "region": "fi-helsinki",
+    "pricing_model": "on_demand",
+    "price": 12.8,
+    "price_type": "total_instance",
+    "currency": "USD",
+    "unit": "hour",
+    "gpu_type": "H100",
+    "gpu_count": 8,
+    "snapshot_date": "2025-09-22T09:00:07.956796"
+  }
+]

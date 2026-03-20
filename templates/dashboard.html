@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPU Pricing Tracker Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+        }
+        
+        .header {
+            background: #2c5282;
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .header .subtitle {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2c5282;
+            display: block;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+        
+        .content-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .chart-container {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .alerts-panel {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .alert-item {
+            padding: 0.75rem;
+            margin: 0.5rem 0;
+            border-radius: 4px;
+            border-left: 4px solid #3182ce;
+            background: #f7fafc;
+            font-size: 0.85rem;
+        }
+        
+        .alert-price-change { border-left-color: #e53e3e; }
+        .alert-arbitrage { border-left-color: #38a169; }
+        .alert-new-instance { border-left-color: #d69e2e; }
+        
+        .providers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .provider-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .provider-name {
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: #2c5282;
+            margin-bottom: 1rem;
+        }
+        
+        .provider-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+        
+        .error {
+            background: #fed7d7;
+            color: #9b2c2c;
+            padding: 1rem;
+            border-radius: 4px;
+            margin: 1rem 0;
+        }
+        
+        .controls {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+        
+        .controls button {
+            background: #3182ce;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 0.5rem;
+        }
+        
+        .controls button:hover {
+            background: #2c5282;
+        }
+        
+        .section-header {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #2c5282;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        
+        @media (max-width: 768px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎮 GPU Pricing Tracker</h1>
+        <div class="subtitle">Real-time cloud GPU pricing intelligence • Raspberry Pi powered</div>
+    </div>
+    
+    <div class="container">
+        <!-- Summary Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-number" id="total-records">-</span>
+                <div class="stat-label">Total Price Records</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="active-providers">-</span>
+                <div class="stat-label">Active Providers</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="instance-types">-</span>
+                <div class="stat-label">Instance Types</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="alerts-today">-</span>
+                <div class="stat-label">Alerts Today</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="recent-activity">-</span>
+                <div class="stat-label">Records Last Hour</div>
+            </div>
+        </div>
+        
+        <!-- Controls -->
+        <div class="controls">
+            <button onclick="refreshData()">🔄 Refresh Data</button>
+            <button onclick="runAlerts()">⚠️ Run Alert Analysis</button>
+            <button onclick="exportData()">📊 Export Data</button>
+            <span style="margin-left: 1rem; color: #666; font-size: 0.9rem;">
+                Last updated: <span id="last-updated">-</span>
+            </span>
+        </div>
+        
+        <!-- Main Content Grid -->
+        <div class="content-grid">
+            <!-- Price Trends Chart -->
+            <div class="chart-container">
+                <h3 class="section-header">📈 GPU Price Comparison</h3>
+                <div style="margin-bottom: 1rem;">
+                    <select id="chart-type" onchange="updateChart()" style="margin-right: 1rem; padding: 0.5rem;">
+                        <option value="gpu_competitive">GPU Competitive Analysis</option>
+                        <option value="comparison">Price Comparison</option>
+                        <option value="trends">Historical Trends</option>
+                        <option value="instances">Top Instances</option>
+                        <option value="heatmap">Availability Heatmap</option>
+                    </select>
+                    <select id="time-range" onchange="updateChart()" style="padding: 0.5rem;">
+                        <option value="7">Last 7 days</option>
+                        <option value="14">Last 14 days</option>
+                        <option value="30">Last 30 days</option>
+                    </select>
+                </div>
+                <canvas id="priceChart" width="400" height="200"></canvas>
+            </div>
+            
+            <!-- Recent Alerts -->
+            <div class="alerts-panel">
+                <h3 class="section-header">🚨 Recent Alerts</h3>
+                <div id="alerts-list">
+                    <div class="loading">Loading alerts...</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Provider Statistics -->
+        <div class="section-header">☁️ Provider Statistics</div>
+        <div class="providers-grid" id="providers-grid">
+            <div class="loading">Loading provider data...</div>
+        </div>
+        
+        <!-- Instance Types Breakdown -->
+        <div class="section-header">🖥️ Instance Types Overview</div>
+        <div class="chart-container">
+            <div id="instance-types-table">
+                <div class="loading">Loading instance types...</div>
+            </div>
+        </div>
+        
+        <!-- Regional Coverage -->
+        <div class="section-header">🌍 Regional Coverage</div>
+        <div class="chart-container">
+            <div id="regions-table">
+                <div class="loading">Loading regional data...</div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let priceChart;
+        
+        // Initialize dashboard
+        $(document).ready(function() {
+            refreshData();
+            
+            // Auto-refresh every 5 minutes
+            setInterval(refreshData, 5 * 60 * 1000);
+        });
+        
+        function refreshData() {
+            loadSummaryStats();
+            loadProviders();
+            loadAlerts();
+            updateChart();
+            loadInstanceTypes();
+            loadRegions();
+        }
+        
+        function loadSummaryStats() {
+            $.get('/api/summary')
+                .done(function(data) {
+                    $('#total-records').text(data.total_records.toLocaleString());
+                    $('#active-providers').text(data.active_providers);
+                    $('#instance-types').text(data.instance_types);
+                    $('#alerts-today').text(data.alerts_today);
+                    $('#recent-activity').text(data.recent_activity);
+                    $('#last-updated').text(new Date(data.last_updated).toLocaleString());
+                })
+                .fail(function() {
+                    $('.stat-number').text('Error');
+                });
+        }
+        
+        function loadProviders() {
+            $.get('/api/providers')
+                .done(function(providers) {
+                    const container = $('#providers-grid');
+                    container.empty();
+                    
+                    providers.forEach(function(provider) {
+                        const card = $(`
+                            <div class="provider-card">
+                                <div class="provider-name">${provider.name.toUpperCase()}</div>
+                                <div class="provider-stats">
+                                    <div>Records: ${provider.total_records.toLocaleString()}</div>
+                                    <div>Instance Types: ${provider.instance_types}</div>
+                                    <div>Min Price: $${provider.min_price}/hr</div>
+                                    <div>Max Price: $${provider.max_price}/hr</div>
+                                    <div>Avg Price: $${provider.avg_price}/hr</div>
+                                    <div>Last Update: ${new Date(provider.last_update).toLocaleDateString()}</div>
+                                </div>
+                            </div>
+                        `);
+                        container.append(card);
+                    });
+                })
+                .fail(function() {
+                    $('#providers-grid').html('<div class="error">Failed to load provider data</div>');
+                });
+        }
+        
+        function loadAlerts() {
+            $.get('/api/alerts?limit=10')
+                .done(function(alerts) {
+                    const container = $('#alerts-list');
+                    container.empty();
+                    
+                    if (alerts.length === 0) {
+                        container.html('<div style="text-align: center; color: #666; padding: 1rem;">No recent alerts</div>');
+                        return;
+                    }
+                    
+                    alerts.forEach(function(alert) {
+                        const alertClass = 'alert-' + alert.alert_type.replace('_', '-');
+                        const item = $(`
+                            <div class="alert-item ${alertClass}">
+                                <strong>${alert.message}</strong><br>
+                                <small>${new Date(alert.triggered_at).toLocaleString()}</small>
+                            </div>
+                        `);
+                        container.append(item);
+                    });
+                })
+                .fail(function() {
+                    $('#alerts-list').html('<div class="error">Failed to load alerts</div>');
+                });
+        }
+        
+        function updateChart() {
+            const chartType = $('#chart-type').val();
+            const timeRange = $('#time-range').val();
+            
+            if (chartType === 'gpu_competitive') {
+                loadGPUCompetitiveAnalysis();
+            } else if (chartType === 'comparison') {
+                loadPriceComparison();
+            } else if (chartType === 'trends') {
+                loadHistoricalTrends(timeRange);
+            } else if (chartType === 'instances') {
+                loadTopInstances(timeRange);
+            } else if (chartType === 'heatmap') {
+                loadAvailabilityHeatmap(timeRange);
+            }
+        }
+        
+        function loadPriceComparison() {
+            $.get('/api/gpu_comparison')
+                .done(function(data) {
+                    const ctx = document.getElementById('priceChart').getContext('2d');
+                    
+                    if (priceChart) {
+                        priceChart.destroy();
+                    }
+                    
+                    const gpuLabels = data.map(item => `${item.gpu_count}x ${item.gpu_type}`);
+                    const bestPrices = data.map(item => item.best_price);
+                    const avgPrices = data.map(item => item.market_avg);
+                    const worstPrices = data.map(item => item.worst_price);
+                    
+                    priceChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: gpuLabels,
+                            datasets: [
+                                {
+                                    label: 'Best Price',
+                                    data: bestPrices,
+                                    backgroundColor: 'rgba(56, 161, 105, 0.8)',
+                                    borderColor: 'rgba(56, 161, 105, 1)',
+                                    borderWidth: 1
+                                },
+                                {
+                                    label: 'Market Average',
+                                    data: avgPrices,
+                                    backgroundColor: 'rgba(49, 130, 206, 0.8)',
+                                    borderColor: 'rgba(49, 130, 206, 1)',
+                                    borderWidth: 1
+                                },
+                                {
+                                    label: 'Worst Price',
+                                    data: worstPrices,
+                                    backgroundColor: 'rgba(229, 62, 62, 0.8)',
+                                    borderColor: 'rgba(229, 62, 62, 1)',
+                                    borderWidth: 1
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    title: {
+                                        display: true,
+                                        text: 'Price ($/hour)'
+                                    }
+                                }
+                            },
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: 'GPU Pricing Comparison Across Providers'
+                                },
+                                legend: {
+                                    position: 'top'
+                                }
+                            }
+                        }
+                    });
+                })
+                .fail(function() {
+                    showChartError('Failed to load price comparison data');
+                });
+        }
+        
+        function loadHistoricalTrends(days) {
+            $.get(`/api/price_trends?days=${days}`)
+                .done(function(data) {
+                    const ctx = document.getElementById('priceChart').getContext('2d');
+                    
+                    if (priceChart) {
+                        priceChart.destroy();
+                    }
+                    
+                    if (data.length === 0) {
+                        showChartError('No historical trend data available');
+                        return;
+                    }
+                    
+                    // Group by instance type for line chart
+                    const instanceGroups = {};
+                    data.forEach(item => {
+                        const key = `${item.provider}-${item.instance_type}`;
+                        if (!instanceGroups[key]) {
+                            instanceGroups[key] = {
+                                label: `${item.provider} ${item.instance_type}`,
+                                data: [],
+                                borderColor: getRandomColor(),
+                                backgroundColor: 'rgba(0,0,0,0)',
+                                tension: 0.1
+                            };
+                        }
+                        instanceGroups[key].data.push({
+                            x: item.last_seen,
+                            y: item.avg_price
+                        });
+                    });
+                    
+                    priceChart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            datasets: Object.values(instanceGroups)
+                        },
+                        options: {
+                            responsive: true,
+                            scales: {
+                                x: {
+                                    type: 'time',
+                                    time: {
+                                        unit: 'day'
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: 'Date'
+                                    }
+                                },
+                                y: {
+                                    beginAtZero: true,
+                                    title: {
+                                        display: true,
+                                        text: 'Price ($/hour)'
+                                    }
+                                }
+                            },
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: `Historical Price Trends (${days} days)`
+                                },
+                                legend: {
+                                    position: 'top'
+                                }
+                            }
+                        }
+                    });
+                })
+                .fail(function() {
+                    showChartError('Failed to load historical trends');
+                });
+        }
+        
+        function loadTopInstances(days) {
+            $.get(`/api/price_trends?days=${days}`)
+                .done(function(data) {
+                    const ctx = document.getElementById('priceChart').getContext('2d');
+                    
+                    if (priceChart) {
+                        priceChart.destroy();
+                    }
+                    
+                    if (data.length === 0) {
+                        showChartError('No instance data available');
+                        return;
+                    }
+                    
+                    const labels = data.slice(0, 10).map(item => `${item.provider} ${item.instance_type}`);
+                    const dataPoints = data.slice(0, 10).map(item => item.data_points);
+                    const avgPrices = data.slice(0, 10).map(item => item.avg_price);
+                    
+                    priceChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [
+                                {
+                                    label: 'Data Points',
+                                    data: dataPoints,
+                                    backgroundColor: 'rgba(49, 130, 206, 0.8)',
+                                    borderColor: 'rgba(49, 130, 206, 1)',
+                                    borderWidth: 1,
+                                    yAxisID: 'y'
+                                },
+                                {
+                                    label: 'Avg Price ($/hr)',
+                                    data: avgPrices,
+                                    backgroundColor: 'rgba(229, 62, 62, 0.8)',
+                                    borderColor: 'rgba(229, 62, 62, 1)',
+                                    borderWidth: 1,
+                                    yAxisID: 'y1'
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            scales: {
+                                y: {
+                                    type: 'linear',
+                                    display: true,
+                                    position: 'left',
+                                    title: {
+                                        display: true,
+                                        text: 'Data Points'
+                                    }
+                                },
+                                y1: {
+                                    type: 'linear',
+                                    display: true,
+                                    position: 'right',
+                                    title: {
+                                        display: true,
+                                        text: 'Price ($/hour)'
+                                    },
+                                    grid: {
+                                        drawOnChartArea: false,
+                                    },
+                                }
+                            },
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: `Top Instance Types by Data Volume (${days} days)`
+                                },
+                                legend: {
+                                    position: 'top'
+                                }
+                            }
+                        }
+                    });
+                })
+                .fail(function() {
+                    showChartError('Failed to load instance data');
+                });
+        }
+        
+        function showChartError(message) {
+            $('#priceChart').parent().find('canvas').hide();
+            $('#priceChart').parent().append(`<div class="error">${message}</div>`);
+        }
+        
+        function getRandomColor() {
+            const colors = [
+                '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
+                '#FF9F40', '#FF6384', '#C9CBCF', '#4BC0C0', '#FF6384'
+            ];
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+        
+        function runAlerts() {
+            const button = event.target;
+            button.disabled = true;
+            button.textContent = '⚠️ Running...';
+            
+            $.get('/api/run_alerts')
+                .done(function(result) {
+                    alert(`Alert analysis complete:\n` +
+                          `Total alerts: ${result.total_alerts}\n` +
+                          `Price changes: ${result.price_change_alerts}\n` +
+                          `Arbitrage opportunities: ${result.arbitrage_alerts}\n` +
+                          `New instances: ${result.new_instance_alerts}\n` +
+                          `Email sent: ${result.email_sent ? 'Yes' : 'No'}`);
+                    loadAlerts(); // Refresh alerts display
+                })
+                .fail(function() {
+                    alert('Failed to run alert analysis');
+                })
+                .always(function() {
+                    button.disabled = false;
+                    button.textContent = '⚠️ Run Alert Analysis';
+                });
+        }
+        
+        function loadInstanceTypes() {
+            $.get('/api/instance_types')
+                .done(function(data) {
+                    const container = $('#instance-types-table');
+                    container.empty();
+                    
+                    if (data.length === 0) {
+                        container.html('<div style="text-align: center; color: #666; padding: 1rem;">No instance type data available</div>');
+                        return;
+                    }
+                    
+                    let table = '<table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">';
+                    table += '<thead><tr style="background: #f8f9fa; border-bottom: 2px solid #e2e8f0;">';
+                    table += '<th style="padding: 0.75rem; text-align: left;">Instance Type</th>';
+                    table += '<th style="padding: 0.75rem; text-align: left;">GPU Type</th>';
+                    table += '<th style="padding: 0.75rem; text-align: center;">GPU Count</th>';
+                    table += '<th style="padding: 0.75rem; text-align: center;">Providers</th>';
+                    table += '<th style="padding: 0.75rem; text-align: right;">Avg Price</th>';
+                    table += '<th style="padding: 0.75rem; text-align: right;">Min Price</th>';
+                    table += '<th style="padding: 0.75rem; text-align: center;">Records</th>';
+                    table += '</tr></thead><tbody>';
+                    
+                    data.slice(0, 15).forEach(function(item) {
+                        table += '<tr style="border-bottom: 1px solid #e2e8f0;">';
+                        table += `<td style="padding: 0.5rem; font-weight: 500;">${item.instance_type}</td>`;
+                        table += `<td style="padding: 0.5rem;">${item.gpu_type}</td>`;
+                        table += `<td style="padding: 0.5rem; text-align: center;">${item.gpu_count}</td>`;
+                        table += `<td style="padding: 0.5rem; text-align: center;">${item.provider_count}</td>`;
+                        table += `<td style="padding: 0.5rem; text-align: right;">$${item.avg_price}/hr</td>`;
+                        table += `<td style="padding: 0.5rem; text-align: right; color: #38a169; font-weight: 500;">$${item.min_price}/hr</td>`;
+                        table += `<td style="padding: 0.5rem; text-align: center;">${item.total_records.toLocaleString()}</td>`;
+                        table += '</tr>';
+                    });
+                    
+                    table += '</tbody></table>';
+                    container.html(table);
+                })
+                .fail(function() {
+                    $('#instance-types-table').html('<div class="error">Failed to load instance types</div>');
+                });
+        }
+        
+        function loadRegions() {
+            $.get('/api/regions')
+                .done(function(data) {
+                    const container = $('#regions-table');
+                    container.empty();
+                    
+                    if (data.length === 0) {
+                        container.html('<div style="text-align: center; color: #666; padding: 1rem;">No regional data available</div>');
+                        return;
+                    }
+                    
+                    // Group by provider
+                    const providerGroups = {};
+                    data.forEach(item => {
+                        if (!providerGroups[item.provider]) {
+                            providerGroups[item.provider] = [];
+                        }
+                        providerGroups[item.provider].push(item);
+                    });
+                    
+                    let html = '';
+                    Object.keys(providerGroups).forEach(provider => {
+                        const regions = providerGroups[provider];
+                        html += `<div style="margin-bottom: 1.5rem;">`;
+                        html += `<h4 style="color: #2c5282; margin-bottom: 0.5rem; text-transform: uppercase;">${provider}</h4>`;
+                        html += '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.5rem;">';
+                        
+                        regions.slice(0, 8).forEach(region => {
+                            html += '<div style="background: #f8f9fa; padding: 0.75rem; border-radius: 4px; border-left: 3px solid #3182ce;">';
+                            html += `<div style="font-weight: 500; color: #2c5282;">${region.region}</div>`;
+                            html += `<div style="font-size: 0.8rem; color: #666;">${region.instance_types} types • ${region.instances} instances</div>`;
+                            html += `<div style="font-size: 0.8rem; color: #38a169;">Min: $${region.min_price}/hr</div>`;
+                            html += '</div>';
+                        });
+                        
+                        html += '</div></div>';
+                    });
+                    
+                    container.html(html);
+                })
+                .fail(function() {
+                    $('#regions-table').html('<div class="error">Failed to load regional data</div>');
+                });
+        }
+        
+        function loadGPUCompetitiveAnalysis() {
+            $.get('/api/gpu_competitive_analysis')
+                .done(function(data) {
+                    const ctx = document.getElementById('priceChart').getContext('2d');
+                    
+                    if (priceChart) {
+                        priceChart.destroy();
+                    }
+                    
+                    if (data.length === 0) {
+                        showChartError('No GPU competitive data available');
+                        return;
+                    }
+                    
+                    // Group by GPU type for competitive comparison
+                    const gpuGroups = {};
+                    data.forEach(item => {
+                        if (!gpuGroups[item.gpu_label]) {
+                            gpuGroups[item.gpu_label] = [];
+                        }
+                        gpuGroups[item.gpu_label].push(item);
+                    });
+                    
+                    // Create chart data for GPU types with multiple providers
+                    const competitiveGPUs = Object.entries(gpuGroups).filter(([label, items]) => items.length > 1);
+                    
+                    if (competitiveGPUs.length === 0) {
+                        showChartError('No competitive GPU data found (need multiple providers per GPU type)');
+                        return;
+                    }
+                    
+                    const labels = competitiveGPUs.map(([label, items]) => label);
+                    const datasets = [];
+                    
+                    // Get unique providers
+                    const providers = [...new Set(data.map(item => item.provider))];
+                    const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'];
+                    
+                    providers.forEach((provider, index) => {
+                        const providerData = competitiveGPUs.map(([label, items]) => {
+                            const providerItem = items.find(item => item.provider === provider);
+                            return providerItem ? providerItem.price_per_gpu : null;
+                        });
+                        
+                        datasets.push({
+                            label: provider.toUpperCase(),
+                            data: providerData,
+                            backgroundColor: colors[index % colors.length] + '80',
+                            borderColor: colors[index % colors.length],
+                            borderWidth: 2
+                        });
+                    });
+                    
+                    priceChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: datasets
+                        },
+                        options: {
+                            responsive: true,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    title: {
+                                        display: true,
+                                        text: 'Price per GPU ($/hour)'
+                                    }
+                                }
+                            },
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: 'GPU Competitive Analysis - Price per GPU Across Providers'
+                                },
+                                legend: {
+                                    position: 'top'
+                                }
+                            }
+                        }
+                    });
+                })
+                .fail(function() {
+                    showChartError('Failed to load GPU competitive analysis');
+                });
+        }
+        
+        function loadAvailabilityHeatmap(days) {
+            $.get(`/api/availability_heatmap?days=${days}`)
+                .done(function(data) {
+                    const ctx = document.getElementById('priceChart').getContext('2d');
+                    
+                    if (priceChart) {
+                        priceChart.destroy();
+                    }
+                    
+                    if (data.length === 0) {
+                        showChartError('No availability data found');
+                        return;
+                    }
+                    
+                    // Create bubble chart showing provider vs GPU type with availability size
+                    const providers = [...new Set(data.map(item => item.provider))];
+                    const gpuTypes = [...new Set(data.map(item => item.gpu_type))];
+                    const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'];
+                    
+                    const datasets = providers.map((provider, index) => {
+                        const providerData = data.filter(item => item.provider === provider);
+                        
+                        return {
+                            label: provider.toUpperCase(),
+                            data: providerData.map(item => ({
+                                x: gpuTypes.indexOf(item.gpu_type),
+                                y: item.avg_price,
+                                r: Math.sqrt(item.availability_count) * 2  // Size by availability
+                            })),
+                            backgroundColor: colors[index % colors.length] + '60',
+                            borderColor: colors[index % colors.length],
+                            borderWidth: 2
+                        };
+                    });
+                    
+                    priceChart = new Chart(ctx, {
+                        type: 'bubble',
+                        data: {
+                            datasets: datasets
+                        },
+                        options: {
+                            responsive: true,
+                            scales: {
+                                x: {
+                                    type: 'linear',
+                                    position: 'bottom',
+                                    ticks: {
+                                        callback: function(value, index, values) {
+                                            return gpuTypes[Math.round(value)] || '';
+                                        }
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: 'GPU Type'
+                                    }
+                                },
+                                y: {
+                                    title: {
+                                        display: true,
+                                        text: 'Average Price ($/hour)'
+                                    }
+                                }
+                            },
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: `Instance Availability Heatmap (${days} days) - Bubble size = availability count`
+                                },
+                                legend: {
+                                    position: 'top'
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(context) {
+                                            const item = data[context.dataIndex];
+                                            return `${context.dataset.label}: $${context.parsed.y}/hr, ${Math.pow(context.parsed.r/2, 2).toFixed(0)} instances`;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                })
+                .fail(function() {
+                    showChartError('Failed to load availability heatmap');
+                });
+        }
+        
+        function exportData() {
+            // Create a balanced CSV export across all providers
+            $.get('/api/pricing?limit=5000&balanced=true')
+                .done(function(data) {
+                    if (data.length === 0) {
+                        alert('No data to export');
+                        return;
+                    }
+                    
+                    const headers = Object.keys(data[0]);
+                    let csv = headers.join(',') + '\n';
+                    
+                    data.forEach(function(row) {
+                        csv += headers.map(header => row[header] || '').join(',') + '\n';
+                    });
+                    
+                    const blob = new Blob([csv], { type: 'text/csv' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `gpu_pricing_balanced_${new Date().toISOString().split('T')[0]}.csv`;
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    
+                    // Show provider breakdown
+                    const providerCounts = {};
+                    data.forEach(row => {
+                        providerCounts[row.provider] = (providerCounts[row.provider] || 0) + 1;
+                    });
+                    
+                    let message = `Exported ${data.length} records:\n`;
+                    Object.entries(providerCounts).forEach(([provider, count]) => {
+                        message += `${provider}: ${count} records\n`;
+                    });
+                    alert(message);
+                })
+                .fail(function() {
+                    alert('Failed to export data');
+                });
+        }
+    </script>
+</body>
+</html>

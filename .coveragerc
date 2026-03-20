@@ -1,0 +1,46 @@
+[run]
+source =
+    core
+    services
+    scripts
+
+# Don't include test files in coverage
+omit =
+    */tests/*
+    */test_*.py
+    */__pycache__/*
+    */venv/*
+    */conftest.py
+    setup.py
+
+[report]
+# Exclude lines from coverage
+exclude_lines =
+    # Standard exclusions
+    pragma: no cover
+    def __repr__
+    def __str__
+    raise AssertionError
+    raise NotImplementedError
+
+    # Defensive programming
+    if __name__ == .__main__.:
+    if TYPE_CHECKING:
+    @abstractmethod
+    @abstract
+
+    # Debugging
+    import pdb
+    pdb.set_trace()
+    breakpoint()
+
+    # OS-specific
+    if sys.platform
+
+precision = 2
+show_missing = True
+skip_covered = False
+
+[html]
+directory = htmlcov
+title = GPU Pricing Tracker Coverage Report

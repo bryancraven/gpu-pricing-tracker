@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  collector:
+    build: .
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    command: ["python", "services/price_monitor.py"]
+    restart: unless-stopped
+
+  api:
+    build: .
+    env_file: .env
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    command: ["python", "services/api_server.py"]
+    restart: unless-stopped
+
+  dashboard:
+    build: .
+    env_file: .env
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    command: ["python", "dashboard.py"]
+    restart: unless-stopped

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {{
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }}
+        .header {{
+            border-bottom: 3px solid #2E8B57;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }}
+        .header h1 {{
+            color: #2E8B57;
+            margin: 0;
+            font-size: 24px;
+            font-weight: 300;
+        }}
+        .subtitle {{
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+        }}
+        .executive-summary {{
+            background: #f8f9fa;
+            border-left: 4px solid #2E8B57;
+            padding: 20px;
+            margin: 20px 0;
+        }}
+        .key-insight {{
+            background: #fff;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }}
+        .insight-header {{
+            font-weight: 600;
+            color: #2E8B57;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }}
+        .metric {{
+            display: inline-block;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 8px 12px;
+            margin: 4px;
+            font-size: 14px;
+        }}
+        .metric-value {{
+            font-weight: 600;
+            color: #2E8B57;
+        }}
+        .price-up {{
+            color: #dc3545;
+        }}
+        .price-down {{
+            color: #28a745;
+        }}
+        .arbitrage-highlight {{
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 4px;
+            padding: 10px;
+            margin: 10px 0;
+        }}
+        .methodology {{
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #e9ecef;
+            font-size: 13px;
+            color: #666;
+        }}
+        .footer {{
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #e9ecef;
+            font-size: 12px;
+            color: #666;
+        }}
+        table {{
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }}
+        th, td {{
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }}
+        th {{
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #2E8B57;
+        }}
+        .trend-table td:first-child {{
+            font-weight: 600;
+        }}
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>GPU Instance Pricing Intelligence</h1>
+        <div class="subtitle">Weekly Market Analysis • {analysis_date}</div>
+    </div>
+
+    <div class="executive-summary">
+        <h3 style="margin-top: 0;">Executive Summary</h3>
+        <p><strong>Market Dynamics:</strong> {market_summary}</p>
+        <p><strong>Key Observation:</strong> {key_observation}</p>
+        <p><strong>Strategic Implications:</strong> {strategic_implications}</p>
+    </div>
+
+    <div class="key-insight">
+        <div class="insight-header">Price Volatility Analysis</div>
+        <p>Notable price movements in the past week:</p>
+        <table class="trend-table">
+            <tr><th>Provider</th><th>GPU Type</th><th>Price Change</th><th>Direction</th></tr>
+            {price_volatility_rows}
+        </table>
+    </div>
+
+    <div class="key-insight">
+        <div class="insight-header">Market Positioning by GPU Tier</div>
+        <div class="metric">
+            <span class="metric-value">Next-Gen Premium (H200/B200):</span> ${next_gen_avg}/hr avg
+        </div>
+        <div class="metric">
+            <span class="metric-value">Current Premium (H100):</span> ${current_gen_avg}/hr avg
+        </div>
+        <div class="metric">
+            <span class="metric-value">Enterprise (A100/MI300X):</span> ${enterprise_avg}/hr avg
+        </div>
+        <div class="metric">
+            <span class="metric-value">Developer (RTX Series):</span> ${developer_avg}/hr avg
+        </div>
+    </div>
+
+    <div class="key-insight">
+        <div class="insight-header">Arbitrage Opportunities</div>
+        <p>Significant price spreads across providers:</p>
+        {arbitrage_opportunities}
+    </div>
+
+    <div class="key-insight">
+        <div class="insight-header">MI300X Market Position</div>
+        <p>{amd_position_analysis}</p>
+        <div class="metric">
+            <span class="metric-value">MI300X Average Price:</span> ${mi300x_avg}/hr
+        </div>
+        <div class="metric">
+            <span class="metric-value">vs H100 Premium:</span> {mi300x_vs_h100}
+        </div>
+    </div>
+
+    <div class="methodology">
+        <h4>Methodology</h4>
+        <p><strong>Data Coverage:</strong> {total_records} pricing records from {provider_count} cloud providers</p>
+        <p><strong>Collection Period:</strong> {collection_period}</p>
+        <p><strong>Analysis Focus:</strong> Price trends, volatility patterns, and competitive positioning</p>
+    </div>
+
+    <div class="footer">
+        <p><strong>Generated by:</strong> GPU Pricing Intelligence System</p>
+        <p><strong>Data Source:</strong> Multi-provider automated collection platform</p>
+        <p><strong>Next Update:</strong> {next_update}</p>
+    </div>
+</body>
+</html>

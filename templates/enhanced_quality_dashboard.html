@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPU Pricing Tracker - Enhanced Data Quality Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f6fa;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 2.8em;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            margin: 15px 0 0 0;
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .health-score-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .health-score {
+            display: inline-block;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2em;
+            font-weight: bold;
+            margin: 0 auto;
+            background: conic-gradient(from 0deg, #28a745 0deg, #28a745 calc(var(--score) * 3.6deg), #e9ecef calc(var(--score) * 3.6deg));
+            border: 8px solid white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        .health-score.excellent { --score: 95; background: #28a745; }
+        .health-score.good { --score: 80; background: #20c997; }
+        .health-score.fair { --score: 65; background: #ffc107; }
+        .health-score.poor { --score: 40; background: #fd7e14; }
+        .health-score.critical { --score: 20; background: #dc3545; }
+        
+        .nav-tabs {
+            display: flex;
+            background-color: white;
+            border-radius: 15px 15px 0 0;
+            padding: 0;
+            margin: 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .nav-tab {
+            flex: 1;
+            padding: 18px;
+            text-align: center;
+            background-color: #f8f9fa;
+            cursor: pointer;
+            border: none;
+            border-bottom: 4px solid transparent;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .nav-tab:first-child {
+            border-radius: 15px 0 0 0;
+        }
+        
+        .nav-tab:last-child {
+            border-radius: 0 15px 0 0;
+        }
+        
+        .nav-tab.active {
+            background-color: white;
+            border-bottom-color: #667eea;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .nav-tab:hover:not(.active) {
+            background-color: #e9ecef;
+            transform: translateY(-2px);
+        }
+        
+        .tab-content {
+            background-color: white;
+            border-radius: 0 0 15px 15px;
+            padding: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            min-height: 700px;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-left: 5px solid #667eea;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .metric-card.warning {
+            border-left-color: #ffc107;
+        }
+        
+        .metric-card.critical {
+            border-left-color: #dc3545;
+        }
+        
+        .metric-card.success {
+            border-left-color: #28a745;
+        }
+        
+        .metric-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .metric-label {
+            color: #666;
+            font-size: 1em;
+            margin-bottom: 10px;
+        }
+        
+        .metric-change {
+            font-size: 0.9em;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .metric-change.positive {
+            color: #28a745;
+        }
+        
+        .metric-change.negative {
+            color: #dc3545;
+        }
+        
+        .chart-container {
+            background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .chart-title {
+            font-size: 1.4em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .provider-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+        }
+        
+        .provider-card {
+            background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .provider-card:hover {
+            transform: translateY(-3px);
+        }
+        
+        .provider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .provider-name {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .provider-status {
+            padding: 8px 15px;
+            border-radius: 25px;
+            font-size: 0.8em;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .status-healthy {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            color: #155724;
+        }
+        
+        .status-warning {
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+            color: #856404;
+        }
+        
+        .status-critical {
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+            color: #721c24;
+        }
+        
+        .provider-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .provider-metric {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 10px;
+        }
+        
+        .provider-metric-value {
+            font-size: 1.6em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .provider-metric-label {
+            font-size: 0.8em;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .recommendations-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 30px;
+        }
+        
+        .recommendations-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .recommendations-list {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .recommendations-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            font-size: 1em;
+        }
+        
+        .recommendations-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            margin-left: 10px;
+            border: 2px solid #667eea;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-indicator.healthy { background-color: #28a745; }
+        .status-indicator.warning { background-color: #ffc107; }
+        .status-indicator.critical { background-color: #dc3545; }
+        
+        .refresh-button {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            font-size: 1.5em;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+        
+        .refresh-button:hover {
+            transform: scale(1.1);
+        }
+        
+        .alert-timeline {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .alert-item {
+            padding: 15px;
+            border-left: 4px solid #667eea;
+            margin-bottom: 10px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 0 10px 10px 0;
+        }
+        
+        .alert-item.critical {
+            border-left-color: #dc3545;
+        }
+        
+        .alert-item.warning {
+            border-left-color: #ffc107;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎯 Enhanced Data Quality Dashboard</h1>
+        <p>Real-time monitoring of GPU pricing data quality and system health</p>
+        <div class="health-score-container">
+            <div id="healthScore" class="health-score good">
+                <span id="healthScoreValue">85</span>
+            </div>
+            <div style="margin-top: 10px; font-size: 1.1em;">Overall System Health</div>
+        </div>
+    </div>
+
+    <div class="nav-tabs">
+        <button class="nav-tab active" onclick="showTab('overview')">📊 Overview</button>
+        <button class="nav-tab" onclick="showTab('providers')">🏢 Providers</button>
+        <button class="nav-tab" onclick="showTab('validation')">✅ Validation</button>
+        <button class="nav-tab" onclick="showTab('alerts')">🚨 Alerts</button>
+        <button class="nav-tab" onclick="showTab('trends')">📈 Trends</button>
+    </div>
+
+    <div class="tab-content">
+        <!-- Overview Tab -->
+        <div id="overview-tab" class="tab-pane active">
+            <div class="metrics-grid">
+                <div class="metric-card success">
+                    <div class="metric-value" id="totalRecords">-</div>
+                    <div class="metric-label">Total Records Today</div>
+                    <div class="metric-change positive" id="recordsChange">
+                        <span>▲ 12% from yesterday</span>
+                    </div>
+                </div>
+                
+                <div class="metric-card" id="validationCard">
+                    <div class="metric-value" id="validationRate">-</div>
+                    <div class="metric-label">Validation Pass Rate</div>
+                    <div class="metric-change" id="validationChange">
+                        <span>▲ 2.3% from yesterday</span>
+                    </div>
+                </div>
+                
+                <div class="metric-card" id="confidenceCard">
+                    <div class="metric-value" id="avgConfidence">-</div>
+                    <div class="metric-label">Average Confidence</div>
+                    <div class="metric-change" id="confidenceChange">
+                        <span>▲ 1.8% from yesterday</span>
+                    </div>
+                </div>
+                
+                <div class="metric-card" id="alertsCard">
+                    <div class="metric-value" id="activeAlerts">-</div>
+                    <div class="metric-label">Active Alerts</div>
+                    <div class="metric-change" id="alertsChange">
+                        <span>▼ 3 from yesterday</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">🔄 Collection Status</div>
+                <div id="collectionStatus" class="loading">Loading collection status...</div>
+            </div>
+
+            <div class="recommendations-section">
+                <div class="recommendations-title">💡 System Recommendations</div>
+                <ul id="recommendationsList" class="recommendations-list">
+                    <li>Loading recommendations...</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Providers Tab -->
+        <div id="providers-tab" class="tab-pane" style="display: none;">
+            <div class="chart-container">
+                <div class="chart-title">🏢 Provider Health Overview</div>
+                <canvas id="providerHealthChart" width="400" height="200"></canvas>
+            </div>
+            
+            <div id="providerGrid" class="provider-grid">
+                <div class="loading">Loading provider data...</div>
+            </div>
+        </div>
+
+        <!-- Validation Tab -->
+        <div id="validation-tab" class="tab-pane" style="display: none;">
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-value" id="totalValidations">-</div>
+                    <div class="metric-label">Total Validations</div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-value" id="extremeAlerts">-</div>
+                    <div class="metric-label">Extreme Price Alerts (24h)</div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-value" id="activeProviders">-</div>
+                    <div class="metric-label">Active Providers</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">✅ Real-time Validation Metrics</div>
+                <canvas id="validationChart" width="400" height="200"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">⚡ Extreme Price Changes (Last 24 Hours)</div>
+                <div id="extremePriceAlerts" class="alert-timeline">
+                    <div class="loading">Loading extreme price alerts...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alerts Tab -->
+        <div id="alerts-tab" class="tab-pane" style="display: none;">
+            <div class="metrics-grid">
+                <div class="metric-card critical">
+                    <div class="metric-value" id="criticalAlerts">-</div>
+                    <div class="metric-label">Critical Alerts</div>
+                </div>
+                
+                <div class="metric-card warning">
+                    <div class="metric-value" id="warningAlerts">-</div>
+                    <div class="metric-label">Warning Alerts</div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-value" id="infoAlerts">-</div>
+                    <div class="metric-label">Info Alerts</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">🚨 Recent Quality Alerts</div>
+                <div id="recentAlerts" class="alert-timeline">
+                    <div class="loading">Loading recent alerts...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trends Tab -->
+        <div id="trends-tab" class="tab-pane" style="display: none;">
+            <div class="chart-container">
+                <div class="chart-title">📈 Quality Trends (Last 7 Days)</div>
+                <canvas id="qualityTrendsChart" width="400" height="200"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">📊 Provider Performance Trends</div>
+                <canvas id="providerTrendsChart" width="400" height="200"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">🔔 Alert Volume Trends</div>
+                <canvas id="alertTrendsChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <button class="refresh-button" onclick="refreshDashboard()" title="Refresh Dashboard">
+        🔄
+    </button>
+
+    <script>
+        // Global variables
+        let charts = {};
+        let refreshInterval;
+        
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            refreshDashboard();
+            // Auto-refresh every 30 seconds
+            refreshInterval = setInterval(refreshDashboard, 30000);
+        });
+
+        function showTab(tabName) {
+            // Hide all tabs
+            const tabs = document.querySelectorAll('.tab-pane');
+            tabs.forEach(tab => tab.style.display = 'none');
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').style.display = 'block';
+            
+            // Update nav
+            const navTabs = document.querySelectorAll('.nav-tab');
+            navTabs.forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Load tab-specific data
+            if (tabName === 'providers') {
+                loadProviderData();
+            } else if (tabName === 'validation') {
+                loadValidationData();
+            } else if (tabName === 'alerts') {
+                loadAlertsData();
+            } else if (tabName === 'trends') {
+                loadTrendsData();
+            }
+        }
+
+        async function refreshDashboard() {
+            try {
+                await loadOverviewData();
+                console.log('Dashboard refreshed at', new Date().toLocaleTimeString());
+            } catch (error) {
+                console.error('Error refreshing dashboard:', error);
+            }
+        }
+
+        async function loadOverviewData() {
+            try {
+                const response = await fetch('/api/quality_dashboard_summary');
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                // Update health score
+                updateHealthScore(data.overall_health_score);
+                
+                // Update metrics
+                document.getElementById('totalRecords').textContent = data.quality_metrics.total_records.toLocaleString();
+                document.getElementById('validationRate').textContent = (data.quality_metrics.validation_pass_rate * 100).toFixed(1) + '%';
+                document.getElementById('avgConfidence').textContent = (data.quality_metrics.average_confidence * 100).toFixed(1) + '%';
+                document.getElementById('activeAlerts').textContent = data.quality_metrics.alerts_count;
+                
+                // Update metric card colors based on values
+                updateMetricCardColors(data);
+                
+                // Update collection status
+                updateCollectionStatus(data.collection_status);
+                
+                // Update recommendations
+                updateRecommendations(data.system_recommendations);
+                
+            } catch (error) {
+                console.error('Error loading overview data:', error);
+                showError('Failed to load overview data');
+            }
+        }
+
+        function updateHealthScore(score) {
+            const healthScoreElement = document.getElementById('healthScore');
+            const healthScoreValue = document.getElementById('healthScoreValue');
+            
+            healthScoreValue.textContent = Math.round(score);
+            
+            // Update health score class based on value
+            healthScoreElement.className = 'health-score';
+            if (score >= 90) {
+                healthScoreElement.classList.add('excellent');
+            } else if (score >= 80) {
+                healthScoreElement.classList.add('good');
+            } else if (score >= 65) {
+                healthScoreElement.classList.add('fair');
+            } else if (score >= 40) {
+                healthScoreElement.classList.add('poor');
+            } else {
+                healthScoreElement.classList.add('critical');
+            }
+        }
+
+        function updateMetricCardColors(data) {
+            // Validation rate card
+            const validationCard = document.getElementById('validationCard');
+            const validationRate = data.quality_metrics.validation_pass_rate;
+            validationCard.className = 'metric-card';
+            if (validationRate >= 0.95) {
+                validationCard.classList.add('success');
+            } else if (validationRate >= 0.8) {
+                validationCard.classList.add('warning');
+            } else {
+                validationCard.classList.add('critical');
+            }
+            
+            // Confidence card
+            const confidenceCard = document.getElementById('confidenceCard');
+            const confidence = data.quality_metrics.average_confidence;
+            confidenceCard.className = 'metric-card';
+            if (confidence >= 0.8) {
+                confidenceCard.classList.add('success');
+            } else if (confidence >= 0.6) {
+                confidenceCard.classList.add('warning');
+            } else {
+                confidenceCard.classList.add('critical');
+            }
+            
+            // Alerts card
+            const alertsCard = document.getElementById('alertsCard');
+            const alertsCount = data.quality_metrics.alerts_count;
+            alertsCard.className = 'metric-card';
+            if (alertsCount === 0) {
+                alertsCard.classList.add('success');
+            } else if (alertsCount <= 5) {
+                alertsCard.classList.add('warning');
+            } else {
+                alertsCard.classList.add('critical');
+            }
+        }
+
+        function updateCollectionStatus(collectionStatus) {
+            const container = document.getElementById('collectionStatus');
+            
+            if (!collectionStatus || collectionStatus.status === 'not_started') {
+                container.innerHTML = '<div style="text-align: center; color: #666;">No collection data available for today</div>';
+                return;
+            }
+            
+            const successRate = collectionStatus.total_providers > 0 
+                ? (collectionStatus.successful_providers / collectionStatus.total_providers * 100).toFixed(1)
+                : 0;
+            
+            container.innerHTML = `
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+                    <div class="provider-metric">
+                        <div class="provider-metric-value">${collectionStatus.successful_providers}/${collectionStatus.total_providers}</div>
+                        <div class="provider-metric-label">Successful Providers</div>
+                    </div>
+                    <div class="provider-metric">
+                        <div class="provider-metric-value">${successRate}%</div>
+                        <div class="provider-metric-label">Success Rate</div>
+                    </div>
+                    <div class="provider-metric">
+                        <div class="provider-metric-value">${collectionStatus.total_records.toLocaleString()}</div>
+                        <div class="provider-metric-label">Total Records</div>
+                    </div>
+                    <div class="provider-metric">
+                        <div class="provider-metric-value">${collectionStatus.run_status || 'Unknown'}</div>
+                        <div class="provider-metric-label">Collection Status</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateRecommendations(recommendations) {
+            const list = document.getElementById('recommendationsList');
+            
+            if (!recommendations || recommendations.length === 0) {
+                list.innerHTML = '<li>No recommendations available</li>';
+                return;
+            }
+            
+            list.innerHTML = recommendations.map(rec => `<li>${rec}</li>`).join('');
+        }
+
+        async function loadProviderData() {
+            try {
+                const response = await fetch('/api/data_quality');
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                // Update provider grid
+                updateProviderGrid(data.provider_health);
+                
+                // Update provider health chart
+                updateProviderHealthChart(data.provider_health);
+                
+            } catch (error) {
+                console.error('Error loading provider data:', error);
+                showError('Failed to load provider data');
+            }
+        }
+
+        function updateProviderGrid(providers) {
+            const grid = document.getElementById('providerGrid');
+            
+            if (!providers || providers.length === 0) {
+                grid.innerHTML = '<div class="loading">No provider data available</div>';
+                return;
+            }
+            
+            grid.innerHTML = providers.map(provider => `
+                <div class="provider-card">
+                    <div class="provider-header">
+                        <div class="provider-name">${provider.provider_name}</div>
+                        <div class="provider-status status-${provider.status}">
+                            <span class="status-indicator ${provider.status}"></span>
+                            ${provider.status}
+                        </div>
+                    </div>
+                    <div class="provider-metrics">
+                        <div class="provider-metric">
+                            <div class="provider-metric-value">${(provider.collection_success_rate * 100).toFixed(1)}%</div>
+                            <div class="provider-metric-label">Success Rate</div>
+                        </div>
+                        <div class="provider-metric">
+                            <div class="provider-metric-value">${provider.data_quality_score.toFixed(1)}</div>
+                            <div class="provider-metric-label">Quality Score</div>
+                        </div>
+                        <div class="provider-metric">
+                            <div class="provider-metric-value">${provider.total_records_today}</div>
+                            <div class="provider-metric-label">Records Today</div>
+                        </div>
+                        <div class="provider-metric">
+                            <div class="provider-metric-value">${provider.consecutive_failures}</div>
+                            <div class="provider-metric-label">Failures</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateProviderHealthChart(providers) {
+            const ctx = document.getElementById('providerHealthChart').getContext('2d');
+            
+            if (charts.providerHealth) {
+                charts.providerHealth.destroy();
+            }
+            
+            const labels = providers.map(p => p.provider_name);
+            const qualityScores = providers.map(p => p.data_quality_score);
+            const successRates = providers.map(p => p.collection_success_rate * 100);
+            
+            charts.providerHealth = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Quality Score',
+                            data: qualityScores,
+                            backgroundColor: 'rgba(102, 126, 234, 0.6)',
+                            borderColor: 'rgba(102, 126, 234, 1)',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Success Rate %',
+                            data: successRates,
+                            backgroundColor: 'rgba(40, 167, 69, 0.6)',
+                            borderColor: 'rgba(40, 167, 69, 1)',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        async function loadValidationData() {
+            try {
+                const response = await fetch('/api/realtime_validation_metrics');
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                // Update validation metrics
+                document.getElementById('totalValidations').textContent = data.validation_health.total_validations.toLocaleString();
+                document.getElementById('extremeAlerts').textContent = data.extreme_alerts.length;
+                document.getElementById('activeProviders').textContent = data.validation_health.active_providers;
+                
+                // Update extreme price alerts
+                updateExtremePriceAlerts(data.extreme_alerts);
+                
+                // Update validation chart
+                updateValidationChart(data.validation_health);
+                
+            } catch (error) {
+                console.error('Error loading validation data:', error);
+                showError('Failed to load validation data');
+            }
+        }
+
+        function updateExtremePriceAlerts(alerts) {
+            const container = document.getElementById('extremePriceAlerts');
+            
+            if (!alerts || alerts.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">No extreme price changes detected in the last 24 hours</div>';
+                return;
+            }
+            
+            container.innerHTML = alerts.map(alert => `
+                <div class="alert-item ${alert.severity}">
+                    <div style="font-weight: bold; margin-bottom: 5px;">${alert.provider}: ${alert.instance_type}</div>
+                    <div style="margin-bottom: 5px;">Price Change: ${alert.percent_change.toFixed(1)}% (${alert.price})</div>
+                    <div style="font-size: 0.9em; color: #666;">${new Date(alert.timestamp).toLocaleString()}</div>
+                </div>
+            `).join('');
+        }
+
+        function updateValidationChart(validationHealth) {
+            const ctx = document.getElementById('validationChart').getContext('2d');
+            
+            if (charts.validation) {
+                charts.validation.destroy();
+            }
+            
+            charts.validation = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Passed', 'Failed'],
+                    datasets: [{
+                        data: [validationHealth.passed_validations, validationHealth.failed_validations],
+                        backgroundColor: ['#28a745', '#dc3545'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        async function loadAlertsData() {
+            try {
+                const response = await fetch('/api/quality_alerts?limit=20');
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                // Count alerts by severity
+                const severityCounts = data.reduce((acc, alert) => {
+                    acc[alert.severity] = (acc[alert.severity] || 0) + 1;
+                    return acc;
+                }, {});
+                
+                document.getElementById('criticalAlerts').textContent = severityCounts.critical || 0;
+                document.getElementById('warningAlerts').textContent = severityCounts.warning || 0;
+                document.getElementById('infoAlerts').textContent = severityCounts.info || 0;
+                
+                // Update recent alerts
+                updateRecentAlerts(data);
+                
+            } catch (error) {
+                console.error('Error loading alerts data:', error);
+                showError('Failed to load alerts data');
+            }
+        }
+
+        function updateRecentAlerts(alerts) {
+            const container = document.getElementById('recentAlerts');
+            
+            if (!alerts || alerts.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">No recent quality alerts</div>';
+                return;
+            }
+            
+            container.innerHTML = alerts.map(alert => `
+                <div class="alert-item ${alert.severity}">
+                    <div style="font-weight: bold; margin-bottom: 5px;">${alert.alert_type}: ${alert.message}</div>
+                    ${alert.provider ? `<div style="margin-bottom: 5px;">Provider: ${alert.provider}</div>` : ''}
+                    <div style="font-size: 0.9em; color: #666;">
+                        ${new Date(alert.created_at).toLocaleString()}
+                        ${alert.resolved ? ' (Resolved)' : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadTrendsData() {
+            try {
+                const response = await fetch('/api/quality_trends?days=7');
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                // Update trend charts
+                updateQualityTrendsChart(data.daily_trends);
+                updateAlertTrendsChart(data.alert_trends);
+                
+            } catch (error) {
+                console.error('Error loading trends data:', error);
+                showError('Failed to load trends data');
+            }
+        }
+
+        function updateQualityTrendsChart(dailyTrends) {
+            const ctx = document.getElementById('qualityTrendsChart').getContext('2d');
+            
+            if (charts.qualityTrends) {
+                charts.qualityTrends.destroy();
+            }
+            
+            const labels = dailyTrends.map(d => new Date(d.date).toLocaleDateString());
+            const qualityScores = dailyTrends.map(d => d.avg_quality_score);
+            const validationRates = dailyTrends.map(d => d.avg_validation_pass_rate * 100);
+            
+            charts.qualityTrends = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Quality Score',
+                            data: qualityScores,
+                            borderColor: 'rgba(102, 126, 234, 1)',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Validation Pass Rate %',
+                            data: validationRates,
+                            borderColor: 'rgba(40, 167, 69, 1)',
+                            backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateAlertTrendsChart(alertTrends) {
+            const ctx = document.getElementById('alertTrendsChart').getContext('2d');
+            
+            if (charts.alertTrends) {
+                charts.alertTrends.destroy();
+            }
+            
+            const dates = Object.keys(alertTrends).sort();
+            const criticalData = dates.map(date => alertTrends[date].critical || 0);
+            const warningData = dates.map(date => alertTrends[date].warning || 0);
+            const infoData = dates.map(date => alertTrends[date].info || 0);
+            
+            charts.alertTrends = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: dates.map(date => new Date(date).toLocaleDateString()),
+                    datasets: [
+                        {
+                            label: 'Critical',
+                            data: criticalData,
+                            backgroundColor: 'rgba(220, 53, 69, 0.6)',
+                            borderColor: 'rgba(220, 53, 69, 1)',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Warning',
+                            data: warningData,
+                            backgroundColor: 'rgba(255, 193, 7, 0.6)',
+                            borderColor: 'rgba(255, 193, 7, 1)',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Info',
+                            data: infoData,
+                            backgroundColor: 'rgba(23, 162, 184, 0.6)',
+                            borderColor: 'rgba(23, 162, 184, 1)',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: true
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function showError(message) {
+            console.error(message);
+            // Could implement a toast notification here
+        }
+
+        // Cleanup interval on page unload
+        window.addEventListener('beforeunload', function() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+            }
+        });
+    </script>
+</body>
+</html>

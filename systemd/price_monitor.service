@@ -1,0 +1,28 @@
+[Unit]
+Description=GPU Pricing Monitor Service
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=gpu-tracker
+Group=gpu-tracker
+WorkingDirectory=/opt/gpu-pricing-tracker
+Environment="PYTHONPATH=/opt/gpu-pricing-tracker/venv/lib/python3.11/site-packages:/opt/gpu-pricing-tracker:/opt/gpu-pricing-tracker"
+Environment="PATH=/opt/gpu-pricing-tracker/venv/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=/bin/bash /opt/gpu-pricing-tracker/scripts/start_service.sh
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=60
+StandardOutput=journal
+StandardError=journal
+
+# Resource limits for Raspberry Pi
+MemoryMax=200M
+CPUQuota=50%
+
+# Security settings (minimal for troubleshooting)
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target
