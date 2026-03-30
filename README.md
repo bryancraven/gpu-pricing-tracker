@@ -23,6 +23,33 @@ Lambda Labs, CoreWeave, RunPod, Paperspace, Vast.ai, Verda, SF Compute, Nebius, 
 ### Tier 3 - Specialized & Emerging Providers
 Vultr, DigitalOcean, Crusoe Cloud, Scaleway, OVH Cloud, Cirrascale, HotAisle, Baseten, Seeweb, ionstream.ai, Fluidstack, Modal, Hyperbolic, Genesis Cloud, VoltagePark, JarvisLabs, Oblivus, CUDO Compute, IBM Cloud, Hyperstack, TensorWave, Global Scale, SharonAI, Sesterce, Together AI, Enverge, Arkane Cloud
 
+## Architecture
+
+```
+core/collectors/            # One Python file per provider
+    base_collector.py       # Abstract base: collect_pricing_data() method
+    aws_collector.py        # API-based (Tier 1)
+    runpod_collector.py     # Web scraping (Tier 3)
+    ...
+
+services/
+    price_monitor.py        # Orchestrates all collectors; runs on a schedule
+    api_server.py           # REST API (Flask, port 8081)
+    web_dashboard.py        # Web dashboard (Flask, port 8080)
+    email_processor.py      # Alert email processing
+
+config/
+    pricing_config.py       # Centralized config; all paths derived from PRICE_TRACKER_HOME
+    database_schema.sql     # SQLite DDL
+    collector_status.py     # Enable/disable registry per provider
+    provider_registry.py    # Provider metadata (display name, tier, URL)
+    provider_tiers.py       # 3-tier trust model settings
+
+core/database.py            # SQLite WAL interface; normalized_pricing view
+```
+
+All three services share the same SQLite database. Run `price_monitor.py` first to populate data, then start `api_server.py` and `web_dashboard.py`.
+
 ## Quick Start
 
 ### 1. Clone and install
@@ -46,12 +73,14 @@ cp .env.example .env
 
 ```bash
 python scripts/init_db.py
+# Creates data/pricing.db from config/database_schema.sql
 ```
 
 ### 4. Run a collection
 
 ```bash
 python services/price_monitor.py collect
+# Runs all enabled collectors and writes results to data/pricing.db
 ```
 
 ### 5. Start the API server
@@ -64,8 +93,18 @@ python services/api_server.py
 ### 6. Start the dashboard
 
 ```bash
-python dashboard.py
+python services/web_dashboard.py
 # Dashboard available at http://localhost:8080
+```
+
+### 7. Verify setup
+
+```bash
+curl http://localhost:8081/api/v1/health
+# Should return {"status": "healthy", ...}
+
+curl http://localhost:8081/api/v1/summary
+# Should return provider counts and latest collection timestamp
 ```
 
 ## Docker
@@ -82,59 +121,33 @@ This starts three services:
 - **api**: REST API on port 8081
 - **dashboard**: web dashboard on port 8080
 
-## Architecture
-
-```
-gpu-pricing-tracker/
-├── services/
-│   ├── price_monitor.py      # Main collection service (daily at 6 AM)
-│   ├── api_server.py         # REST API (port 8081)
-│   ├── web_dashboard.py      # Web dashboard (port 8080)
-│   └── email_processor.py    # Email alert processing
-├── core/
-│   ├── collectors/           # 36+ provider collectors
-│   │   ├── base_collector.py # Base class for all collectors
-│   │   ├── aws_collector.py
-│   │   ├── azure_collector.py
-│   │   └── ...
-│   ├── processors/
-│   │   ├── alert_manager.py      # Price change & new instance alerts
-│   │   ├── daily_summary_v3.py   # Daily email reports
-│   │   └── proactive_alerts.py   # Health monitoring alerts
-│   ├── utils/
-│   │   ├── gpu_normalizer.py     # GPU type normalization
-│   │   └── normalization.py      # Data normalization
-│   └── database.py              # SQLite database interface
-├── config/
-│   ├── pricing_config.py    # Centralized configuration
-│   ├── database_schema.sql  # Database schema
-│   ├── collector_status.py  # Collector enable/disable registry
-│   ├── provider_registry.py # Provider metadata
-│   └── provider_tiers.py    # 3-tier validation config
-├── scripts/                 # Operational scripts
-├── weekly_market_report/    # Weekly report generation
-├── templates/               # HTML templates
-├── static/                  # CSS, images, JS
-├── tests/                   # Test suite
-├── docs/                    # Documentation
-└── systemd/                 # Systemd service files
-```
+The database is initialized automatically in Docker on first run.
 
 ## Configuration
 
 All configuration is managed through environment variables (`.env` file):
 
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `GMAIL_ADDRESS` | Gmail address for SMTP | For email features |
-| `GMAIL_APP_PASSWORD` | Gmail app password | For email features |
-| `EMAIL_RECIPIENTS` | Comma-separated recipient list | For email features |
-| `OPENAI_API_KEY` | OpenAI API key | For AI-powered analysis |
-| `TEST_MODE` | Enable test mode (0/1) | No |
-| `TEST_EMAIL` | Test mode recipient | No |
-| `LOG_DIR` | Log directory path | No (default: ./logs) |
-| `DASHBOARD_PORT` | Dashboard port | No (default: 8080) |
-| `API_PORT` | API server port | No (default: 8081) |
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `GMAIL_ADDRESS` | For email | — | Gmail address for SMTP |
+| `GMAIL_APP_PASSWORD` | For email | — | Gmail App Password |
+| `EMAIL_RECIPIENTS` | For email | — | Comma-separated recipient list |
+| `OPENAI_API_KEY` | No | — | OpenAI API key for AI-powered analysis |
+| `TEST_MODE` | No | `0` | Set to `1` for test mode |
+| `TEST_EMAIL` | No | — | Test mode email recipient |
+| `LOG_DIR` | No | `./logs` | Log directory path |
+| `PRICE_TRACKER_HOME` | No | Auto-detected | Absolute path to repo root; set this if running services from outside the repo |
+| `API_HOST` | No | `0.0.0.0` | API server bind host |
+| `API_PORT` | No | `8081` | API server port |
+| `DASHBOARD_HOST` | No | `0.0.0.0` | Dashboard bind host |
+| `DASHBOARD_PORT` | No | `8080` | Dashboard port |
+
+### PRICE_TRACKER_HOME
+
+All internal paths (database, logs, config files) are derived from `PRICE_TRACKER_HOME`. By default, it is detected automatically as the repo root (parent of `config/`). Set this explicitly if you:
+- Run services from a directory other than the repo root
+- Deploy with Docker and need to override the path
+- Have the repo mounted at a non-standard location
 
 ## API Endpoints
 
@@ -162,13 +175,11 @@ All configuration is managed through environment variables (`.env` file):
 
 ## Adding a New Collector
 
-1. Create a new file in `core/collectors/` following the naming convention `{provider}_collector.py`
-2. Extend `BaseCollector` from `core/collectors/base_collector.py`
-3. Implement the `collect_pricing_data()` method
-4. Register the collector in `services/price_monitor.py`
-5. Add the provider to `config/collector_status.py`
-
-Example:
+1. Create `core/collectors/{provider}_collector.py` — use `_template_api.py` or `_template_web_scraper.py` as a starting point
+2. Extend `BaseCollector` from `core/collectors/base_collector.py` and implement `collect_pricing_data()`
+3. Register in `services/price_monitor.py` (import and add to collector list)
+4. Add to `config/collector_status.py` (enable/disable toggle)
+5. Add metadata to `config/provider_registry.py` (display name, tier, URL)
 
 ```python
 from core.collectors.base_collector import BaseCollector
@@ -178,7 +189,6 @@ class MyProviderCollector(BaseCollector):
         super().__init__(provider_name='myprovider')
 
     def collect_pricing_data(self):
-        # Fetch and return pricing records
         return [
             {
                 'provider': 'myprovider',
@@ -231,14 +241,56 @@ python scripts/health_check_simple.py
 
 The pricing database uses SQLite with WAL mode for concurrent access. Key tables:
 
-- `pricing_history` - All price data points
-- `price_alerts` - Triggered alerts
-- `providers` - Provider registry
-- `instance_catalog` - Discovered instance types
-- `system_metadata` - Service state tracking
-- `market_opportunities` - Arbitrage and optimization opportunities
+- `pricing_history` — All price data points with timestamps
+- `price_alerts` — Triggered alerts
+- `providers` — Provider registry
+- `instance_catalog` — Discovered instance types
+- `system_metadata` — Service state tracking
+- `market_opportunities` — Arbitrage and optimization opportunities
 
-A `normalized_pricing` view provides standardized USD pricing with per-GPU/total calculations.
+The `normalized_pricing` view provides standardized USD pricing with per-GPU and total-instance calculations across all providers for consistent comparisons.
+
+## Deployment (Systemd)
+
+Service files are in `systemd/`. Before installing, update paths to match your install location:
+
+```bash
+# Edit WorkingDirectory and ExecStart in each service file:
+nano systemd/gpu-pricing-collector.service
+nano systemd/gpu-pricing-api.service
+nano systemd/gpu-pricing-dashboard.service
+
+# Copy credentials to a system env file:
+sudo cp .env /etc/gpu-pricing-tracker.env
+sudo chmod 600 /etc/gpu-pricing-tracker.env
+# Add to each [Service] section: EnvironmentFile=/etc/gpu-pricing-tracker.env
+
+sudo cp systemd/*.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now gpu-pricing-collector.timer
+sudo systemctl enable --now gpu-pricing-api.service
+sudo systemctl enable --now gpu-pricing-dashboard.service
+```
+
+## Troubleshooting
+
+**`data/pricing.db` not found when starting services**
+Run `python scripts/init_db.py` from the repo root first. The service does not auto-create the database on first run in standalone mode (Docker does auto-init).
+
+**Database creates `gpu_pricing.db` instead of `pricing.db`**
+This was a bug fixed in this release. If you have an existing `gpu_pricing.db`, rename it: `mv data/gpu_pricing.db data/pricing.db`.
+
+**`PRICE_TRACKER_HOME` not found / paths resolve to wrong location**
+Set `PRICE_TRACKER_HOME=/absolute/path/to/repo` in your `.env` file. This is needed when running services with a working directory different from the repo root.
+
+**A collector fails and stops the entire collection run**
+Individual collector failures are caught and logged — they should not abort the full run. If you see a full abort, check logs for import errors. Ensure all collector files in `core/collectors/` follow the naming convention `{provider}_collector.py` and extend `BaseCollector`.
+
+**API and dashboard return no data after first collection**
+Verify the collection run completed without errors: `python scripts/health_check_simple.py`. Check that all three services are pointing to the same `pricing.db` file (especially in Docker where volume mounts matter).
+
+**Email reports not sending**
+Verify `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, and `EMAIL_RECIPIENTS` are all set. Confirm port 587 is not blocked by a firewall. Use `TEST_MODE=1` and `TEST_EMAIL=your@email.com` to send a test report to a single address.
 
 ## License
 

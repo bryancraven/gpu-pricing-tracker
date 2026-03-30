@@ -8,7 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 SCHEMA_FILE = os.path.join(ROOT, "config", "database_schema.sql")
-DB_FILE = os.path.join(ROOT, "data", "gpu_pricing.db")
+DB_FILE = os.path.join(ROOT, "data", "pricing.db")
 
 def init_db():
     os.makedirs(os.path.dirname(DB_FILE), exist_ok=True)
