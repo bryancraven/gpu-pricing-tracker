@@ -2,6 +2,8 @@
 
 Automated cloud GPU pricing tracker that collects pricing data from 36+ cloud providers daily, stores it in SQLite, generates market reports, and emails daily/weekly summaries.
 
+Originally developed to run natively on a Raspberry Pi, this OSS version is being generalized and security-hardened for broader deployment in non-RPi environments.
+
 ## Features
 
 - **36+ cloud providers** monitored daily with automated collection
