@@ -97,6 +97,8 @@ python services/web_dashboard.py
 # Dashboard available at http://localhost:8080
 ```
 
+The root `dashboard.py` file is a legacy Raspberry Pi CLI monitor and is not the web dashboard service.
+
 ### 7. Verify setup
 
 ```bash
@@ -122,6 +124,7 @@ This starts three services:
 - **dashboard**: web dashboard on port 8080
 
 The database is initialized automatically in Docker on first run.
+The dashboard container uses `services/web_dashboard.py`; the root `dashboard.py` is not part of the web deployment path.
 
 ## Configuration
 
@@ -252,25 +255,14 @@ The `normalized_pricing` view provides standardized USD pricing with per-GPU and
 
 ## Deployment (Systemd)
 
-Service files are in `systemd/`. Before installing, update paths to match your install location:
+Use the installer script to render the systemd units with your actual repo path, service user, venv, and env-file location:
 
 ```bash
-# Edit WorkingDirectory and ExecStart in each service file:
-nano systemd/gpu-pricing-collector.service
-nano systemd/gpu-pricing-api.service
-nano systemd/gpu-pricing-dashboard.service
-
-# Copy credentials to a system env file:
-sudo cp .env /etc/gpu-pricing-tracker.env
-sudo chmod 600 /etc/gpu-pricing-tracker.env
-# Add to each [Service] section: EnvironmentFile=/etc/gpu-pricing-tracker.env
-
-sudo cp systemd/*.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now gpu-pricing-collector.timer
-sudo systemctl enable --now gpu-pricing-api.service
-sudo systemctl enable --now gpu-pricing-dashboard.service
+chmod +x install_systemd.sh
+sudo RUN_AS_USER=gpu-tracker INSTALL_DIR=/path/to/gpu-pricing-tracker ./install_systemd.sh
 ```
+
+Keep `GPU_PRICING_DEBUG` unset in production and place the API/dashboard behind your internal network controls or reverse proxy rather than exposing Flask dev-mode defaults directly.
 
 ## Troubleshooting
 

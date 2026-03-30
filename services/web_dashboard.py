@@ -21,7 +21,7 @@ sys.path.append(price_tracker_root)
 
 # Import centralized configuration
 try:
-    from config.pricing_config import get_dashboard_config, get_database_path, get_path_str
+    from config.pricing_config import get_dashboard_config, get_path_str
     dashboard_config = get_dashboard_config()
     config_available = True
 except ImportError:
@@ -49,6 +49,7 @@ class DashboardService:
                         template_folder=template_folder,
                         static_folder=static_folder)
         self.db = PricingDatabase()
+        self.db_path = self.db.db_path
         self.alert_manager = AlertManager()
         self.logger = logging.getLogger(__name__)
         
@@ -56,11 +57,7 @@ class DashboardService:
     
     def get_db_connection(self):
         """Get database connection"""
-        if config_available:
-            db_path = get_database_path()
-        else:
-            db_path = f'{price_tracker_home}/data/pricing.db'
-        conn = sqlite3.connect(db_path, timeout=30.0)
+        conn = sqlite3.connect(self.db_path, timeout=30.0)
         conn.row_factory = sqlite3.Row
         return conn
     
@@ -1424,6 +1421,7 @@ class DashboardService:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    
+
     dashboard = DashboardService()
-    dashboard.run(debug=True)
+    debug_enabled = os.environ.get("GPU_PRICING_DEBUG", "0").strip().lower() in {"1", "true", "yes", "on"}
+    dashboard.run(debug=debug_enabled)

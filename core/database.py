@@ -57,9 +57,9 @@ class PricingDatabase:
         # Initialize database if it doesn't exist
         if not os.path.exists(db_path):
             self._initialize_database()
-        else:
-            # Ensure normalized view exists
-            self._ensure_normalized_view()
+
+        self._ensure_schema_compatibility()
+        self._ensure_normalized_view()
     
     @property
     def connection(self):
@@ -91,6 +91,50 @@ class PricingDatabase:
         conn.close()
         
         logging.info("Database initialized successfully")
+
+    def _column_exists(self, cursor, table_name: str, column_name: str) -> bool:
+        """Check if a column exists in a table."""
+        cursor.execute(f"PRAGMA table_info({table_name})")
+        columns = [row[1] for row in cursor.fetchall()]
+        return column_name in columns
+
+    def _index_exists(self, cursor, index_name: str) -> bool:
+        """Check if an index exists."""
+        cursor.execute(
+            "SELECT name FROM sqlite_master WHERE type='index' AND name=?",
+            (index_name,),
+        )
+        return cursor.fetchone() is not None
+
+    def _ensure_schema_compatibility(self):
+        """Backfill columns and indexes required by current queries."""
+        conn = self.connection
+        cursor = conn.cursor()
+        schema_changed = False
+
+        if not self._column_exists(cursor, 'pricing_history', 'price_type'):
+            logging.info("Adding missing price_type column to pricing_history")
+            cursor.execute(
+                "ALTER TABLE pricing_history ADD COLUMN price_type TEXT NOT NULL DEFAULT 'total_instance'"
+            )
+            schema_changed = True
+
+        if not self._column_exists(cursor, 'pricing_history', 'collected_at'):
+            logging.info("Adding missing collected_at column to pricing_history")
+            cursor.execute(
+                "ALTER TABLE pricing_history ADD COLUMN collected_at TIMESTAMP"
+            )
+            schema_changed = True
+
+        if not self._index_exists(cursor, 'idx_pricing_collected_at'):
+            logging.info("Creating missing idx_pricing_collected_at index")
+            cursor.execute(
+                "CREATE INDEX idx_pricing_collected_at ON pricing_history(collected_at)"
+            )
+            schema_changed = True
+
+        if schema_changed:
+            conn.commit()
     
     def _ensure_normalized_view(self):
         """Ensure the normalized_pricing view exists"""

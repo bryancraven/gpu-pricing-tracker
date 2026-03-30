@@ -24,7 +24,7 @@ sys.path.append(price_tracker_root)
 
 # Import centralized configuration
 try:
-    from config.pricing_config import get_api_config, get_database_path
+    from config.pricing_config import get_api_config
     api_config = get_api_config()
     config_available = True
 except ImportError:
@@ -55,6 +55,7 @@ class APIServer:
         self.port = port if port is not None else api_config.get('port', 8081)
         self.host = host if host is not None else api_config.get('host', '0.0.0.0')
         self.db = PricingDatabase()
+        self.db_path = self.db.db_path
         self.alert_manager = AlertManager()
         self.logger = logging.getLogger(__name__)
 
@@ -62,11 +63,7 @@ class APIServer:
     
     def get_db_connection(self):
         """Get database connection"""
-        if config_available:
-            db_path = get_database_path()
-        else:
-            db_path = f'{price_tracker_home}/data/pricing.db'
-        conn = sqlite3.connect(db_path, timeout=30.0)
+        conn = sqlite3.connect(self.db_path, timeout=30.0)
         conn.row_factory = sqlite3.Row
         return conn
     
@@ -501,6 +498,7 @@ class APIServer:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    
+
     api_server = APIServer()
-    api_server.run(debug=True)
+    debug_enabled = os.environ.get("GPU_PRICING_DEBUG", "0").strip().lower() in {"1", "true", "yes", "on"}
+    api_server.run(debug=debug_enabled)

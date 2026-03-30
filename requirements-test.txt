@@ -1,3 +1,6 @@
+# Runtime dependencies needed by the service smoke tests
+-r requirements.txt
+
 # Testing dependencies for GPU Pricing Tracker
 # Install with: pip install -r requirements-test.txt
 

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
-RPi Deploy Dashboard - ASCII/CLI System Monitor
-A minimalist hacker-style dashboard for monitoring Raspberry Pi services
+Legacy Raspberry Pi ASCII system monitor.
+
+This is not the production web dashboard for GPU Pricing Tracker.
+Use services/web_dashboard.py for the HTTP dashboard service.
 """
 
 import os

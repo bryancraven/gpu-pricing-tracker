@@ -12,6 +12,7 @@ CREATE TABLE pricing_history (
     pricing_model TEXT NOT NULL,               -- spot, on_demand, reserved, monthly, per_second, clustered
     contract_length TEXT,                      -- 1yr, 2yr, 3yr, 6month, weekly, etc.
     price REAL NOT NULL,                       -- price per hour
+    price_type TEXT NOT NULL DEFAULT 'total_instance', -- total_instance or per_gpu
     currency TEXT NOT NULL DEFAULT 'USD',      -- USD, EUR, etc.
     price_usd REAL,                            -- normalized price in USD
     unit TEXT NOT NULL DEFAULT '1 Hour',       -- pricing unit (hour, gpu_hour, chip_hour, second)
@@ -24,6 +25,7 @@ CREATE TABLE pricing_history (
     network_performance TEXT,                  -- network tier
     effective_date TEXT,                       -- when price became effective
     snapshot_date TEXT NOT NULL,               -- when we collected this data
+    collected_at TIMESTAMP,                    -- service-side insert time
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(provider, instance_type, region, availability_zone, pricing_model, contract_length, snapshot_date)
 );
@@ -112,6 +114,7 @@ CREATE TABLE market_opportunities (
 -- Performance indexes for efficient querying
 CREATE INDEX idx_pricing_provider_instance ON pricing_history(provider, instance_type);
 CREATE INDEX idx_pricing_snapshot_date ON pricing_history(snapshot_date);
+CREATE INDEX idx_pricing_collected_at ON pricing_history(collected_at);
 CREATE INDEX idx_pricing_region ON pricing_history(region);
 CREATE INDEX idx_pricing_model ON pricing_history(pricing_model);
 CREATE INDEX idx_pricing_gpu_type ON pricing_history(gpu_type);

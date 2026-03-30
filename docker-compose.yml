@@ -29,5 +29,5 @@ services:
     volumes:
       - ./data:/app/data
       - ./logs:/app/logs
-    command: ["python", "dashboard.py"]
+    command: ["python", "services/web_dashboard.py"]
     restart: unless-stopped
