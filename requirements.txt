@@ -7,7 +7,7 @@ aiohttp>=3.8.0
 selenium>=4.0.0
 flask>=3.0.0
 flask-cors>=4.0.0
-flask-compress>=1.14
+flask-compress>=1.24
 flask-caching>=2.1.0
 sqlalchemy>=2.0.0
 
