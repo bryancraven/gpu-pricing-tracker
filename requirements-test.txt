@@ -28,7 +28,7 @@ pytest-xdist>=3.3.1
 # Test utilities
 factory-boy>=3.3.0
 freezegun>=1.2.2  # For mocking time
-responses>=0.23.3  # For mocking requests
+responses>=0.26.0  # For mocking requests
 
 # Code quality
 pytest-flake8>=1.1.1
